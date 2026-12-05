@@ -77,7 +77,7 @@ class AboutDialogFragment : BottomSheetDialogFragment() {
             bindingTv.branchText.text = branch
             bindingTv.revisionText.text = revision
 
-            bindingTv.dolphinLogo.setImageDrawable(ContextCompat.getDrawable(requireContext(), R.drawable.ic_dolphin))
+            bindingTv.dolphinLogo.setImageDrawable(ContextCompat.getDrawable(requireContext(), R.drawable.ic_dolphin_brand))
         }
     }
 

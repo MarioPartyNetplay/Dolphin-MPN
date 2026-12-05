@@ -62,7 +62,7 @@ class DocumentProvider : DocumentsProvider() {
         result.newRow().apply {
             add(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID)
             add(DocumentsContract.Root.COLUMN_TITLE, context!!.getString(R.string.app_name_suffixed))
-            add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_dolphin)
+            add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_dolphin_brand)
             add(
                 DocumentsContract.Root.COLUMN_FLAGS,
                 DocumentsContract.Root.FLAG_SUPPORTS_CREATE or DocumentsContract.Root.FLAG_SUPPORTS_RECENTS or DocumentsContract.Root.FLAG_SUPPORTS_SEARCH or DocumentsContract.Root.FLAG_LOCAL_ONLY or DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD
@@ -201,7 +201,7 @@ class DocumentProvider : DocumentsProvider() {
             add(DocumentsContract.Document.COLUMN_FLAGS, flags)
             add(DocumentsContract.Document.COLUMN_SIZE, file.length())
             if (file == rootDirectory) {
-                add(DocumentsContract.Document.COLUMN_ICON, R.drawable.ic_dolphin)
+                add(DocumentsContract.Document.COLUMN_ICON, R.drawable.ic_dolphin_brand)
             }
         }
     }

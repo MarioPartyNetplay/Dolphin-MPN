@@ -171,21 +171,37 @@ class TvMainActivity : FragmentActivity(), MainView, OnRefreshListener {
                     }
                 }
 
-                MainPresenter.REQUEST_GAME_FILE -> FileBrowserHelper.runAfterExtensionCheck(
-                    this, uri, FileBrowserHelper.GAME_LIKE_EXTENSIONS
-                ) { EmulationActivity.launch(this, result.data.toString(), false) }
+                MainPresenter.REQUEST_GAME_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.GAME_LIKE_EXTENSIONS
+                    ) { EmulationActivity.launch(this, uri.toString(), false) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
 
-                MainPresenter.REQUEST_WAD_FILE -> FileBrowserHelper.runAfterExtensionCheck(
-                    this, uri, FileBrowserHelper.WAD_EXTENSION
-                ) { presenter.installWAD(result.data.toString()) }
+                MainPresenter.REQUEST_WAD_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.WAD_EXTENSION
+                    ) { presenter.installWAD(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
 
-                MainPresenter.REQUEST_WII_SAVE_FILE -> FileBrowserHelper.runAfterExtensionCheck(
-                    this, uri, FileBrowserHelper.BIN_EXTENSION
-                ) { presenter.importWiiSave(result.data.toString()) }
+                MainPresenter.REQUEST_WII_SAVE_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.BIN_EXTENSION
+                    ) { presenter.importWiiSave(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
 
-                MainPresenter.REQUEST_NAND_BIN_FILE -> FileBrowserHelper.runAfterExtensionCheck(
-                    this, uri, FileBrowserHelper.BIN_EXTENSION
-                ) { presenter.importNANDBin(result.data.toString()) }
+                MainPresenter.REQUEST_NAND_BIN_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.BIN_EXTENSION
+                    ) { presenter.importNANDBin(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
             }
         } else {
             MainPresenter.skipRescanningLibrary()

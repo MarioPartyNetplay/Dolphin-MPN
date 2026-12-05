@@ -2,7 +2,7 @@
 <resources>
 
     <!-- Title of the app -->
-    <string name="app_name">Dolphin-MPN</string>
+    <string name="app_name">Dolphin MPN</string>
     <string name="host">app</string>
     <string name="scheme">dolphinemu</string>
 
@@ -516,7 +516,6 @@
     <string name="grid_menu_load_wii_system_menu">Load Wii System Menu</string>
     <string name="grid_menu_load_wii_system_menu_installed">Load Wii System Menu (%s)</string>
     <string name="grid_menu_load_vwii_system_menu_installed">Load vWii System Menu (%s)</string>
-    <string name="grid_menu_netplay">Start NetPlay</string>
     <string name="grid_menu_netplay_browser">Browse NetPlay Sessions</string>
     <string name="grid_menu_netplay_combined">Online Play</string>
     <string name="grid_menu_about">About</string>
@@ -1021,6 +1020,16 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="netplay_connection_role_connect_loading">Connecting…</string>
     <string name="netplay_connection_role_host">Host</string>
     <string name="netplay_connection_role_host_loading">Starting…</string>
+    <string name="netplay_connection_role_browser">Browser</string>
+    <string name="netplay_browser_in_game">In-Game</string>
+    <string name="netplay_browser_refresh">Refresh</string>
+    <string name="netplay_browser_refreshing">Refreshing…</string>
+    <string name="netplay_browser_refresh_error">Error obtaining session list: %1$s</string>
+    <string name="netplay_browser_unknown_connection">This session uses an unknown connection type.</string>
+    <plurals name="netplay_browser_sessions_found">
+        <item quantity="one">%d session found</item>
+        <item quantity="other">%d sessions found</item>
+    </plurals>
     <string name="netplay_nickname_label">Nickname</string>
     <string name="netplay_ip_address_label">IP address</string>
     <string name="netplay_host_code_label">Host code</string>
@@ -1029,12 +1038,9 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="netplay_start">Start</string>
     <string name="netplay_start_warning_title">Warning</string>
     <string name="netplay_start_warning_not_all_players_have_game">Not all players have the game. Do you really want to start?</string>
-<<<<<<< HEAD
-=======
     <string name="netplay_dual_core_warning_title">Dual Core Enabled</string>
     <string name="netplay_dual_core_warning_message">Dual core during netplay is not recommended. It can cause performance issues and prevent certain games from booting.</string>
     <string name="netplay_dont_warn_again">Don\'t warn again</string>
->>>>>>> 4f8af23db516d8b6e9cd00e7b261a65b026514a8
     <string name="netplay_chat_label">Chat</string>
     <string name="netplay_chat_send">Send</string>
     <string name="netplay_message_game_changed">Game changed to %1$s</string>
@@ -1064,6 +1070,7 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="netplay_game_digest_close">Close</string>
     <string name="netplay_host_port_label">Port</string>
     <string name="netplay_use_upnp">Forward port (UPnP)</string>
+    <string name="netplay_show_in_browser">Show in Browser</string>
     <string name="netplay_host_address_label">Join info</string>
     <string name="netplay_address_label">Address</string>
     <string name="netplay_code_label">Code</string>

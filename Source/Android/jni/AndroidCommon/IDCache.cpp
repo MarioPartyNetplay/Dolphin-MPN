@@ -51,6 +51,12 @@ static jmethodID s_netplay_on_traversal_state_changed;
 static jclass s_netplay_player_class;
 static jmethodID s_netplay_player_constructor;
 
+static jclass s_netplay_browser_session_class;
+static jmethodID s_netplay_browser_session_constructor;
+
+static jclass s_browser_list_result_class;
+static jmethodID s_browser_list_result_constructor;
+
 static jclass s_analytics_class;
 static jmethodID s_get_analytics_value;
 
@@ -364,6 +370,26 @@ jclass GetNetplayPlayerClass()
 jmethodID GetNetplayPlayerConstructor()
 {
   return s_netplay_player_constructor;
+}
+
+jclass GetNetplayBrowserSessionClass()
+{
+  return s_netplay_browser_session_class;
+}
+
+jmethodID GetNetplayBrowserSessionConstructor()
+{
+  return s_netplay_browser_session_constructor;
+}
+
+jclass GetBrowserListResultClass()
+{
+  return s_browser_list_result_class;
+}
+
+jmethodID GetBrowserListResultConstructor()
+{
+  return s_browser_list_result_constructor;
 }
 
 jclass GetPairClass()
@@ -814,6 +840,24 @@ JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void* reserved)
                        "(ILjava/lang/String;Ljava/lang/String;IZLjava/lang/String;)V");
   env->DeleteLocalRef(netplay_player_class);
 
+  const jclass netplay_browser_session_class =
+      env->FindClass("org/dolphinemu/dolphinemu/features/netplay/model/NetplayBrowserSession");
+  s_netplay_browser_session_class =
+      reinterpret_cast<jclass>(env->NewGlobalRef(netplay_browser_session_class));
+  s_netplay_browser_session_constructor = env->GetMethodID(
+      netplay_browser_session_class, "<init>",
+      "(Ljava/lang/String;Ljava/lang/String;IZZLjava/lang/String;Ljava/lang/String;I)V");
+  env->DeleteLocalRef(netplay_browser_session_class);
+
+  const jclass browser_list_result_class =
+      env->FindClass("org/dolphinemu/dolphinemu/features/netplay/model/BrowserListResult");
+  s_browser_list_result_class =
+      reinterpret_cast<jclass>(env->NewGlobalRef(browser_list_result_class));
+  s_browser_list_result_constructor = env->GetMethodID(
+      browser_list_result_class, "<init>",
+      "([Lorg/dolphinemu/dolphinemu/features/netplay/model/NetplayBrowserSession;Ljava/lang/String;)V");
+  env->DeleteLocalRef(browser_list_result_class);
+
   const jclass analytics_class = env->FindClass("org/dolphinemu/dolphinemu/utils/Analytics");
   s_analytics_class = reinterpret_cast<jclass>(env->NewGlobalRef(analytics_class));
   s_get_analytics_value = env->GetStaticMethodID(s_analytics_class, "getValue",
@@ -1029,6 +1073,8 @@ JNIEXPORT void JNI_OnUnload(JavaVM* vm, void* reserved)
   env->DeleteGlobalRef(s_game_file_cache_class);
   env->DeleteGlobalRef(s_netplay_session_class);
   env->DeleteGlobalRef(s_netplay_player_class);
+  env->DeleteGlobalRef(s_netplay_browser_session_class);
+  env->DeleteGlobalRef(s_browser_list_result_class);
   env->DeleteGlobalRef(s_analytics_class);
   env->DeleteGlobalRef(s_pair_class);
   env->DeleteGlobalRef(s_hash_map_class);

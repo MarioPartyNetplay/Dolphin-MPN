@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
+#include <map>
+#include <optional>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -18,6 +20,7 @@
 #include "Core/NetPlayCommon.h"
 #include "Core/NetPlayServer.h"
 #include "UICommon/GameFile.h"
+#include "UICommon/NetPlayIndex.h"
 
 #include "jni/AndroidCommon/AndroidCommon.h"
 #include "jni/AndroidCommon/IDCache.h"
@@ -325,6 +328,95 @@ Java_org_dolphinemu_dolphinemu_features_netplay_NetplaySession_nativeReleaseServ
                                                                                    jlong pointer)
 {
   delete reinterpret_cast<NetPlay::NetPlayServer*>(pointer);
+}
+
+}  // extern "C"
+
+static jobject MakeBrowserListResult(JNIEnv* env, jobjectArray sessions, const std::string& error)
+{
+  jstring jerror = ToJString(env, error);
+  jobject result =
+      env->NewObject(IDCache::GetBrowserListResultClass(), IDCache::GetBrowserListResultConstructor(),
+                     sessions, jerror);
+  env->DeleteLocalRef(jerror);
+  env->DeleteLocalRef(sessions);
+  return result;
+}
+
+extern "C" {
+
+JNIEXPORT jobject JNICALL
+Java_org_dolphinemu_dolphinemu_features_netplay_model_NetplayBrowser_list(JNIEnv* env, jclass,
+                                                                          jstring jname,
+                                                                          jstring jregion,
+                                                                          jint visibility,
+                                                                          jboolean hide_in_game)
+{
+  std::map<std::string, std::string> filters;
+  filters["version"] = "MPN";
+
+  const std::string name = GetJString(env, jname);
+  if (!name.empty())
+    filters["name"] = name;
+
+  const std::string region = GetJString(env, jregion);
+  if (!region.empty())
+    filters["region"] = region;
+
+  if (visibility == 1)
+    filters["password"] = "0";
+  else if (visibility == 2)
+    filters["password"] = "1";
+
+  if (hide_in_game == JNI_TRUE)
+    filters["in_game"] = "0";
+
+  const jclass session_class = IDCache::GetNetplayBrowserSessionClass();
+  NetPlayIndex index;
+  const std::optional<std::vector<NetPlaySession>> entries = index.List(filters);
+  if (!entries)
+  {
+    std::string error = index.GetLastError();
+    if (error.empty())
+      error = "Unknown error";
+    return MakeBrowserListResult(env, env->NewObjectArray(0, session_class, nullptr), error);
+  }
+
+  jobjectArray sessions =
+      env->NewObjectArray(static_cast<jsize>(entries->size()), session_class, nullptr);
+  for (jsize i = 0; i < static_cast<jsize>(entries->size()); ++i)
+  {
+    const NetPlaySession& entry = (*entries)[i];
+    jstring jsession_name = ToJString(env, entry.name);
+    jstring jgame_id = ToJString(env, entry.game_id);
+    jstring jmethod = ToJString(env, entry.method);
+    jstring jserver_id = ToJString(env, entry.server_id);
+    jobject session = env->NewObject(
+        session_class, IDCache::GetNetplayBrowserSessionConstructor(), jsession_name, jgame_id,
+        static_cast<jint>(entry.player_count), static_cast<jboolean>(entry.in_game),
+        static_cast<jboolean>(entry.has_password), jmethod, jserver_id,
+        static_cast<jint>(entry.port));
+    env->SetObjectArrayElement(sessions, i, session);
+    env->DeleteLocalRef(session);
+    env->DeleteLocalRef(jsession_name);
+    env->DeleteLocalRef(jgame_id);
+    env->DeleteLocalRef(jmethod);
+    env->DeleteLocalRef(jserver_id);
+  }
+
+  return MakeBrowserListResult(env, sessions, "");
+}
+
+JNIEXPORT jstring JNICALL
+Java_org_dolphinemu_dolphinemu_features_netplay_model_NetplayBrowser_nativeDecryptServerId(
+    JNIEnv* env, jclass, jstring jserver_id, jstring jpassword)
+{
+  NetPlaySession session;
+  session.server_id = GetJString(env, jserver_id);
+  const std::optional<std::string> decrypted = session.DecryptID(GetJString(env, jpassword));
+  if (!decrypted)
+    return nullptr;
+  return ToJString(env, *decrypted);
 }
 
 }  // extern "C"

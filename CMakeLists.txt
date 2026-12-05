@@ -464,6 +464,10 @@ endif()
 
 if(ANDROID)
   message(STATUS "Building for Android")
+  # Android 15 and newer reject an executable stack. libmain.so was being
+  # linked with one, and the loader then killed the process with SIGILL.
+  add_link_options(-Wl,-z,noexecstack)
+  add_compile_options(-Wa,--noexecstack)
   if(NOT ENABLE_HEADLESS)
     add_definitions(-DANDROID)
     if(ENABLE_NOGUI)
@@ -666,6 +670,14 @@ if(ENABLE_VULKAN)
 
   if (ANDROID AND _M_ARM_64)
     add_subdirectory(Externals/libadrenotools)
+    # The submodule's android_linker_ns.cpp runs from a static constructor and
+    # SIGILLs on Android 17. Compile the tree copy and skip the submodule file.
+    set(_upstream_linker_ns
+        "${CMAKE_SOURCE_DIR}/Externals/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp")
+    set_property(SOURCE "${_upstream_linker_ns}" TARGET_DIRECTORY linkernsbypass
+                 PROPERTY HEADER_FILE_ONLY TRUE)
+    target_sources(linkernsbypass PRIVATE
+      "${CMAKE_SOURCE_DIR}/Source/Android/jni/linkernsbypass/android_linker_ns.cpp")
   endif()
 endif()
 

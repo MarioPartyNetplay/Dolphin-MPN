@@ -180,6 +180,13 @@ static bool Read_MIDR_EL1(u64* value)
     return true;
 #endif
 
+  // Android kernels often set HWCAP_CPUID without emulating MRS MIDR_EL1.
+  // The instruction then raises SIGILL during cpu_info's static init and the
+  // process dies before any Java code runs. The id string is optional.
+#ifdef __ANDROID__
+  return false;
+#endif
+
   bool id_reg_user_access = ReadHwCap(AT_HWCAP) & HWCAP_CPUID;
 #ifdef __FreeBSD__
   // FreeBSD kernel has support but doesn't seem to indicate it?

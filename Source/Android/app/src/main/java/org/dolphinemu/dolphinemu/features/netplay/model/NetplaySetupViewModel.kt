@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.CONFLATED
@@ -18,6 +19,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.dolphinemu.dolphinemu.DolphinApplication
+import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.features.netplay.NetplayManager
 import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
@@ -55,6 +59,23 @@ class NetplaySetupViewModel(
     private val _useUpnp = MutableStateFlow(BooleanSetting.NETPLAY_USE_UPNP.boolean)
     val useUpnp = _useUpnp.asStateFlow()
 
+    private val _showInBrowser = MutableStateFlow(BooleanSetting.NETPLAY_USE_INDEX.boolean)
+    val showInBrowser = _showInBrowser.asStateFlow()
+
+    private val _browserSessions = MutableStateFlow<List<NetplayBrowserSession>>(emptyList())
+    val browserSessions = _browserSessions.asStateFlow()
+
+    private val _browserRefreshing = MutableStateFlow(false)
+    val browserRefreshing = _browserRefreshing.asStateFlow()
+
+    private val _browserLoaded = MutableStateFlow(false)
+    val browserLoaded = _browserLoaded.asStateFlow()
+
+    private val _browserError = MutableStateFlow("")
+    val browserError = _browserError.asStateFlow()
+
+    private var browserListGeneration = 0
+
     private val _showNetplayScreen = Channel<Unit>(CONFLATED)
     val showNetplayScreen = _showNetplayScreen.receiveAsFlow()
 
@@ -70,11 +91,15 @@ class NetplaySetupViewModel(
 
     fun setConnectionRole(connectionRole: ConnectionRole) {
         _connectionRole.value = connectionRole
+        if (connectionRole == ConnectionRole.Browser) {
+            refreshBrowser()
+        }
     }
 
     fun setNickname(nickname: String) {
         _nickname.value = nickname
         StringSetting.NETPLAY_NICKNAME.setString(NativeConfig.LAYER_BASE, nickname)
+        publishBrowserIdentity(nickname)
     }
 
     fun setConnectionType(connectionType: ConnectionType) {
@@ -119,7 +144,78 @@ class NetplaySetupViewModel(
         BooleanSetting.NETPLAY_USE_UPNP.setBoolean(NativeConfig.LAYER_BASE, useUpnp)
     }
 
-    fun host() = connect(host = true)
+    fun setShowInBrowser(showInBrowser: Boolean) {
+        _showInBrowser.value = showInBrowser
+        BooleanSetting.NETPLAY_USE_INDEX.setBoolean(NativeConfig.LAYER_BASE, showInBrowser)
+        publishBrowserIdentity(_nickname.value)
+    }
+
+    private fun publishBrowserIdentity(nickname: String) {
+        StringSetting.NETPLAY_INDEX_NAME.setString(
+            NativeConfig.LAYER_BASE,
+            nickname.ifBlank { "Player" },
+        )
+        StringSetting.NETPLAY_INDEX_REGION.setString(NativeConfig.LAYER_BASE, "NA")
+        StringSetting.NETPLAY_INDEX_PASSWORD.setString(NativeConfig.LAYER_BASE, "")
+    }
+
+    fun refreshBrowser() {
+        val generation = ++browserListGeneration
+        _browserRefreshing.value = true
+
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    NetplayBrowser.listSessions(
+                        name = "",
+                        region = "",
+                        visibility = 1,
+                        hideInGame = true,
+                    )
+                }
+                if (generation != browserListGeneration) return@launch
+                _browserSessions.value = result.sessions.filter { !it.hasPassword && !it.inGame }
+                _browserError.value = result.error
+                _browserLoaded.value = true
+            } finally {
+                if (generation == browserListGeneration) {
+                    _browserRefreshing.value = false
+                }
+            }
+        }
+    }
+
+    fun joinSession(session: NetplayBrowserSession) {
+        if (_connecting.value || session.hasPassword) return
+
+        viewModelScope.launch {
+            val serverId = session.serverId
+
+            val type = ConnectionType.all.find { it.configValue == session.method }
+            if (type == null) {
+                _errors.emit(
+                    DolphinApplication.getAppContext()
+                        .getString(R.string.netplay_browser_unknown_connection)
+                )
+                return@launch
+            }
+
+            setConnectionType(type)
+            setConnectPort(session.port.toString())
+            if (type == ConnectionType.TraversalServer) {
+                setHostCode(serverId)
+            } else {
+                _ipAddress.value = serverId
+                StringSetting.NETPLAY_ADDRESS.setString(NativeConfig.LAYER_BASE, serverId)
+            }
+            connect()
+        }
+    }
+
+    fun host() {
+        publishBrowserIdentity(_nickname.value)
+        connect(host = true)
+    }
 
     fun connect(host: Boolean = false) {
         if (_connecting.value) return

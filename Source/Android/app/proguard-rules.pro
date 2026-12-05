@@ -17,3 +17,35 @@
 -keep class androidx.core.util.Pair {
     <init>(java.lang.Object, java.lang.Object);
 }
+
+# NativeLibrary.Initialize looks these up with JNI. Nothing in Java calls the
+# static methods, so R8 removes them from release builds and the process aborts
+# on startup.
+-keep class org.dolphinemu.dolphinemu.features.input.model.ControllerInterface {
+    <methods>;
+}
+
+-keep class org.dolphinemu.dolphinemu.features.input.model.DolphinSensorEventListener {
+    <init>(...);
+    <methods>;
+}
+
+-keep class org.dolphinemu.dolphinemu.features.input.model.DolphinVibratorManager {
+    <methods>;
+}
+
+-keep class org.dolphinemu.dolphinemu.features.netplay.model.NetplayBrowser {
+    <methods>;
+}
+
+-keep class org.dolphinemu.dolphinemu.features.netplay.model.NetplayBrowserSession {
+    <init>(...);
+}
+
+-keep class org.dolphinemu.dolphinemu.features.netplay.model.BrowserListResult {
+    <init>(...);
+}
+
+-keep class org.dolphinemu.dolphinemu.features.netplay.model.Player {
+    <init>(...);
+}

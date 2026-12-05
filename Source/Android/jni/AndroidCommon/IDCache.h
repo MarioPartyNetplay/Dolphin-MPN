@@ -54,6 +54,12 @@ jmethodID GetNetplayOnTraversalStateChanged();
 jclass GetNetplayPlayerClass();
 jmethodID GetNetplayPlayerConstructor();
 
+jclass GetNetplayBrowserSessionClass();
+jmethodID GetNetplayBrowserSessionConstructor();
+
+jclass GetBrowserListResultClass();
+jmethodID GetBrowserListResultConstructor();
+
 jclass GetPairClass();
 jmethodID GetPairConstructor();
 

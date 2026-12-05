@@ -97,7 +97,7 @@ class SyncChannelJobService : JobService() {
             )
 
             channelId = ContentUris.parseId(channelUrl!!)
-            val bitmap: Bitmap = TvUtil.convertToBitmap(context, R.drawable.ic_dolphin_launcher)
+            val bitmap: Bitmap = TvUtil.convertToBitmap(context, R.drawable.ic_dolphin_brand)
             ChannelLogoUtils.storeChannelLogo(context, channelId, bitmap)
 
             return channelId

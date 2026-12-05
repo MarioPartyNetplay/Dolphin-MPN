@@ -53,6 +53,7 @@ PRIVATE
   android
   log
   "-Wl,--no-warn-mismatch"
+  "-Wl,-z,noexecstack"
   "-Wl,--whole-archive"
   "-Wl,--no-whole-archive"
 )
