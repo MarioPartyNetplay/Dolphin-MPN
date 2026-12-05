@@ -69,6 +69,24 @@ build_dependencies() {
     echo "Installing Qt Base..."
     tar xf "qtbase-everywhere$QT_SUFFIX-src-$QT.tar.xz"
     cd "qtbase-everywhere-src-$QT"
+
+    # Current macOS SDKs do not ship the classic Mac OS <fp.h>. Qt 6.2's bundled
+    # libpng includes it whenever TARGET_OS_MAC is set, which Apple headers always
+    # define. Drop that check so png.c uses <math.h> instead.
+    patch -u src/3rdparty/libpng/pngpriv.h <<'EOF'
+--- src/3rdparty/libpng/pngpriv.h
++++ src/3rdparty/libpng/pngpriv.h
+@@ -517,7 +517,7 @@
+ #  include <float.h>
+ 
+ #  if (defined(__MWERKS__) && defined(macintosh)) || defined(applec) || \
+-    defined(THINK_C) || defined(__SC__) || defined(TARGET_OS_MAC)
++    defined(THINK_C) || defined(__SC__)
+    /* We need to check that <math.h> hasn't already been included earlier
+     * as it seems it doesn't agree with <fp.h>, yet we should really use
+     * <fp.h> if possible.
+EOF
+
     cmake -B build -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
           -DCMAKE_PREFIX_PATH="$INSTALLDIR" \
           -DCMAKE_INSTALL_PREFIX="$INSTALLDIR" \
