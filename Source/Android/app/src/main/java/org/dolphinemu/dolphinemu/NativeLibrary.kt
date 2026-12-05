@@ -223,6 +223,9 @@ object NativeLibrary {
     @JvmStatic
     external fun GetGitRevision(): String
 
+    @JvmStatic
+    external fun GetNetplayDolphinVer(): String
+
     /**
      * Saves a screen capture of the game.
      */

@@ -69,18 +69,19 @@ const std::string& GetScmUpdateTrackStr()
 
 const std::string& GetNetplayDolphinVer()
 {
-#define LABEL "MPN"
-#ifdef _WIN32
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Windows";
-#elif __APPLE__
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " macOS";
-#elif ANDROID
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Android";
-#elif __linux__
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Linux";
+#if defined(_WIN32)
+  static constexpr char platform[] = "Windows";
+#elif defined(__APPLE__)
+  static constexpr char platform[] = "macOS";
+#elif defined(ANDROID)
+  static constexpr char platform[] = "Android";
+#elif defined(__linux__)
+  static constexpr char platform[] = "Linux";
 #else
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR;
+  static constexpr char platform[] = "Unknown";
 #endif
+  static const std::string netplay_dolphin_ver =
+      std::string("MPN (") + SCM_DESC_STR + ") - " + platform;
   return netplay_dolphin_ver;
 }
 

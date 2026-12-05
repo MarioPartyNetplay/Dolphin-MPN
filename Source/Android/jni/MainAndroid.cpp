@@ -300,6 +300,12 @@ JNIEXPORT jstring JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_GetGitRev
   return ToJString(env, Common::GetScmRevGitStr());
 }
 
+JNIEXPORT jstring JNICALL
+Java_org_dolphinemu_dolphinemu_NativeLibrary_GetNetplayDolphinVer(JNIEnv* env, jclass)
+{
+  return ToJString(env, Common::GetNetplayDolphinVer());
+}
+
 JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_SaveScreenShot(JNIEnv*, jclass)
 {
   Core::SaveScreenShot();

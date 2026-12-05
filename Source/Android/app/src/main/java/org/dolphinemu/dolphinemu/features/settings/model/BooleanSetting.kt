@@ -966,8 +966,7 @@ enum class BooleanSetting(
         false
     ),
     NETPLAY_USE_UPNP(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "UseUPNP", false),
-    NETPLAY_USE_INDEX(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "UseIndex", false),
-    NETPLAY_SKIP_DUAL_CORE_WARNING(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "SkipDualCoreWarning", false);
+    NETPLAY_USE_INDEX(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "UseIndex", false);
 
     override val isOverridden: Boolean
         get() = NativeConfig.isOverridden(file, section, key)
