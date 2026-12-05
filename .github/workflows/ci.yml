@@ -270,7 +270,7 @@ jobs:
 
   build_macos:
     name: macOS Build x86_64
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - name: Checkout Repository
       uses: actions/checkout@v4
