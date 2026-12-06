@@ -62,14 +62,35 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "Missing ANDROID_KEYSTORE_BASE64. Refusing to upload an unsigned release APK."
+            exit 1
+          fi
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/dolphinmpn-release.keystore"
+
       - name: Build APK
         working-directory: Source/Android
+        env:
+          ORG_GRADLE_PROJECT_keystore: ${{ runner.temp }}/dolphinmpn-release.keystore
+          ORG_GRADLE_PROJECT_storepass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_keyalias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_keypass: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace -Pandroidx.baselineprofile.skipbaselineprofilegeneration
-          find . -name "*.apk" -path "*/release/*" -print -quit | xargs -I {} cp {} DolphinMPN-android.apk
+          find . -name "*.apk" -path "*/release/*" ! -name "*unsigned*" -print -quit | xargs -I {} cp {} DolphinMPN-android.apk
           mkdir -p OUT
           mv DolphinMPN-android.apk OUT/
+
+      - name: Verify APK is signed
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose Source/Android/OUT/DolphinMPN-android.apk
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v7
