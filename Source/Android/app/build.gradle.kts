@@ -41,7 +41,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.dolphinemu.dolphinmpn"
+        applicationId = "org.mariopartynetplay.dolphinmpn"
         minSdk = 24
         targetSdk = 37
 
