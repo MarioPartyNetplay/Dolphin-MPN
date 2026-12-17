@@ -36,7 +36,7 @@
                     android:clickable="true"
                     android:contentDescription="@string/about_dolphin_image"
                     android:layout_gravity="center_horizontal"
-                    app:srcCompat="@drawable/ic_dolphin" />
+                    app:srcCompat="@drawable/ic_dolphin_brand" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/name_text"

@@ -15,6 +15,7 @@
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/NetplaySettings.h"
 #include "Core/Movie.h"
+#include "Core/NetPlayProto.h"
 #include "Core/System.h"
 
 #include "VideoCommon/AbstractGfx.h"
@@ -59,8 +60,7 @@ bool OnScreenUI::Initialize(u32 width, u32 height, float scale)
     return false;
   }
 
-  // Don't create an ini file. TODO: Do we want this in the future?
-  ImGui::GetIO().IniFilename = nullptr;
+  ImGui::GetIO().IniFilename = File::GetUserPath(F_IMGUICONFIG_IDX).data();
   SetScale(scale);
 
   PortableVertexDeclaration vdecl = {};
@@ -316,11 +316,17 @@ void OnScreenUI::DrawDebugText()
   if (g_ActiveConfig.bOverlayStats)
     g_stats.Display();
 
-  if (Config::Get(Config::GFX_SHOW_NETPLAY_MESSAGES) && g_netplay_chat_ui)
-    g_netplay_chat_ui->Display();
+  if (const auto chat_ui = GetNetPlayChatUI();
+      NetPlay::IsNetPlayRunning() && Config::Get(Config::GFX_SHOW_NETPLAY_MESSAGES) && chat_ui)
+  {
+    chat_ui->Display();
+  }
 
-  if (Config::Get(Config::NETPLAY_GOLF_MODE_OVERLAY) && g_netplay_golf_ui)
-    g_netplay_golf_ui->Display();
+  if (const auto golf_ui = GetNetPlayGolfUI();
+      NetPlay::IsNetPlayRunning() && Config::Get(Config::NETPLAY_GOLF_MODE_OVERLAY) && golf_ui)
+  {
+    golf_ui->Display();
+  }
 
   if (g_ActiveConfig.bOverlayProjStats)
     g_stats.DisplayProj();

@@ -19,6 +19,7 @@
 
 #include "Core/Config/MainSettings.h"
 #include "Core/Core.h"
+#include "Core/NetPlayProto.h"
 #include "Core/State.h"
 #include "Core/System.h"
 
@@ -132,15 +133,6 @@ void RenderWidget::dropEvent(QDropEvent* event)
 
 void RenderWidget::OnHandleChanged(void* handle)
 {
-  if (handle)
-  {
-#ifdef _WIN32
-    // Remove rounded corners from the render window on Windows 11
-    const DWM_WINDOW_CORNER_PREFERENCE corner_preference = DWMWCP_DONOTROUND;
-    DwmSetWindowAttribute(static_cast<HWND>(handle), DWMWA_WINDOW_CORNER_PREFERENCE,
-                          &corner_preference, sizeof(corner_preference));
-#endif
-  }
   Host::GetInstance()->SetRenderHandle(handle);
 }
 
@@ -370,7 +362,8 @@ bool RenderWidget::event(QEvent* event)
 
     // The render window might flicker on some platforms because Qt tries to change focus to a new
     // element when there is none (?) Handling this event before it reaches QWidget fixes the issue.
-    if (ke->key() == Qt::Key_Tab)
+    // Only block Tab during an active netplay game to allow pause/speedup hotkeys locally
+    if (ke->key() == Qt::Key_Tab && NetPlay::IsNetPlayRunning())
       return true;
 
     break;

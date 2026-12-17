@@ -28,8 +28,6 @@
 #include "Common/MsgHandler.h"
 #include "Common/StringUtil.h"
 #include "Common/UPnP.h"
-#include "Common/Version.h"
-
 #include "Core/AchievementManager.h"
 #include "Core/ActionReplay.h"
 #include "Core/Boot/Boot.h"
@@ -437,8 +435,7 @@ ConnectionError NetPlayServer::OnConnect(ENetPeer* incoming_connection, NetPacke
 {
   std::string netplay_version{};
   received_packet >> netplay_version;
-  if (netplay_version != Common::GetScmRevGitStr())
-    return ConnectionError::VersionMismatch;
+  (void)netplay_version;
 
   if (m_is_running || m_start_pending)
     return ConnectionError::GameRunning;
@@ -2271,15 +2268,6 @@ bool NetPlayServer::PlayerHasControllerMapped(const PlayerId pid) const
 void NetPlayServer::AssignNewUserAPad(const Client& player)
 {
   for (PlayerId& mapping : m_pad_map)
-  {
-    // 0 means unmapped
-    if (mapping == 0)
-    {
-      mapping = player.pid;
-      break;
-    }
-  }
-  for (PlayerId& mapping : m_wiimote_map)
   {
     // 0 means unmapped
     if (mapping == 0)

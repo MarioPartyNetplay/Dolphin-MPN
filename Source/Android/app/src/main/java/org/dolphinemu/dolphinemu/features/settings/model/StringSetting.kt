@@ -116,6 +116,9 @@ enum class StringSetting(
     ),
     NETPLAY_ADDRESS(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "Address", "127.0.0.1"),
     NETPLAY_NICKNAME(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "Nickname", "Player"),
+    NETPLAY_INDEX_NAME(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "IndexName", ""),
+    NETPLAY_INDEX_REGION(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "IndexRegion", ""),
+    NETPLAY_INDEX_PASSWORD(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "IndexPassword", ""),
     NETPLAY_GAME(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "Game", ""),
     NETPLAY_NETWORK_MODE(Settings.FILE_DOLPHIN, Settings.SECTION_INI_NETPLAY, "NetworkMode", "fixeddelay");
 

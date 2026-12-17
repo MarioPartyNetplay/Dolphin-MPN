@@ -12,6 +12,7 @@
 #include <QRadioButton>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QOperatingSystemVersion>
 
 #include "Common/CommonPaths.h"
 #include "Common/FileSearch.h"
@@ -89,6 +90,7 @@ static ConfigStringChoice* MakeLanguageComboBox()
 InterfacePane::InterfacePane(QWidget* parent) : QWidget(parent)
 {
   CreateLayout();
+  UpdateShowDebuggingCheckbox();
   LoadUserStyle();
   ConnectLayout();
 
@@ -257,8 +259,6 @@ void InterfacePane::ConnectLayout()
   });
   connect(m_combobox_theme, &QComboBox::currentIndexChanged, &Settings::Instance(),
           &Settings::ThemeChanged);
-  connect(m_combobox_userstyle, &QComboBox::currentIndexChanged, this,
-          &InterfacePane::OnUserStyleChanged);
   connect(m_combobox_language, &QComboBox::currentIndexChanged, this,
           &InterfacePane::OnLanguageChanged);
   connect(m_checkbox_top_window, &QCheckBox::toggled, &Settings::Instance(),
@@ -273,6 +273,30 @@ void InterfacePane::ConnectLayout()
           &Settings::LockCursorChanged);
 }
 
+void InterfacePane::UpdateShowDebuggingCheckbox()
+{
+  SignalBlocking(m_checkbox_show_debugging_ui)
+      ->setChecked(Settings::Instance().IsDebugModeEnabled());
+
+  static constexpr char TR_SHOW_DEBUGGING_UI_DESCRIPTION[] = QT_TR_NOOP(
+      "Shows Dolphin's debugging user interface. This lets you view and modify a game's code and "
+      "memory contents, set debugging breakpoints, examine network requests, and more."
+      "<br><br><dolphin_emphasis>If unsure, leave this unchecked.</dolphin_emphasis>");
+  static constexpr char TR_DISABLED_IN_HARDCORE_DESCRIPTION[] =
+      QT_TR_NOOP("<dolphin_emphasis>Disabled in Hardcore Mode.</dolphin_emphasis>");
+
+  bool hardcore = AchievementManager::GetInstance().IsHardcoreModeActive();
+  SignalBlocking(m_checkbox_show_debugging_ui)->setEnabled(!hardcore);
+  if (hardcore)
+  {
+    m_checkbox_show_debugging_ui->SetDescription(tr("%1<br><br>%2")
+                                                     .arg(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION))
+                                                     .arg(tr(TR_DISABLED_IN_HARDCORE_DESCRIPTION)));
+  }
+  else
+  {
+    m_checkbox_show_debugging_ui->SetDescription(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION));
+  }
 void InterfacePane::LoadUserStyle()
 {
   const Settings::StyleType style_type = Settings::Instance().GetStyleType();
@@ -431,7 +455,4 @@ void InterfacePane::AddDescriptions()
   m_radio_cursor_visible_never->SetDescription(tr(TR_CURSOR_VISIBLE_NEVER_DESCRIPTION));
 
   m_radio_cursor_visible_always->SetDescription(tr(TR_CURSOR_VISIBLE_ALWAYS_DESCRIPTION));
-
-  m_combobox_userstyle->SetTitle(tr("Style"));
-  m_combobox_userstyle->SetDescription(tr(TR_USER_STYLE_DESCRIPTION));
 }

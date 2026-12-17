@@ -12,6 +12,10 @@
 #include <QDropEvent>
 #include <QFileInfo>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointer>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QStackedWidget>
 #include <QStyleHints>
@@ -22,6 +26,7 @@
 
 #include <future>
 #include <optional>
+#include <thread>
 #include <utility>
 #include <variant>
 
@@ -36,6 +41,7 @@
 #endif
 
 #include "Common/Config/Config.h"
+#include "Common/HttpRequest.h"
 #include "Common/FileUtil.h"
 #include "Common/ScopeGuard.h"
 #include "Common/Version.h"
@@ -68,6 +74,7 @@
 #include "Core/State.h"
 #include "Core/System.h"
 #include "Core/WiiUtils.h"
+#include "Core/HW/EXI/EXI_Device.h"
 
 #include "DiscIO/DirectoryBlob.h"
 #include "DiscIO/NANDImporter.h"
@@ -80,6 +87,7 @@
 #include "DolphinQt/Config/LogConfigWidget.h"
 #include "DolphinQt/Config/LogWidget.h"
 #include "DolphinQt/Config/Mapping/MappingWindow.h"
+#include "DolphinQt/Config/PropertiesDialog.h"
 #include "DolphinQt/Config/SettingsWindow.h"
 #include "DolphinQt/Debugger/AssemblerWidget.h"
 #include "DolphinQt/Debugger/BreakpointWidget.h"
@@ -101,6 +109,7 @@
 #include "DolphinQt/Host.h"
 #include "DolphinQt/HotkeyScheduler.h"
 #include "DolphinQt/InfinityBase/InfinityBaseWindow.h"
+#include "DolphinQt/MarioPartyNetplay/UpdateDialog.h"
 #include "DolphinQt/MenuBar.h"
 #include "DolphinQt/NKitWarningDialog.h"
 #include "DolphinQt/NetPlay/NetPlayBrowser.h"
@@ -112,6 +121,7 @@
 #include "DolphinQt/QtUtils/ParallelProgressDialog.h"
 #include "DolphinQt/QtUtils/QueueOnObject.h"
 #include "DolphinQt/QtUtils/RunOnObject.h"
+#include "DolphinQt/QtUtils/SetWindowDecorations.h"
 #include "DolphinQt/QtUtils/WindowActivationEventFilter.h"
 #include "DolphinQt/RenderWidget.h"
 #include "DolphinQt/ResourcePackManager.h"
@@ -214,7 +224,8 @@ static std::vector<std::string> StringListToStdVector(const QStringList& list)
 }
 
 MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boot_parameters,
-                       const std::string& movie_path)
+                       const std::string& movie_path, const bool netplay_join,
+                       const std::optional<UICommon::GameFile> netplay_host)
     : QMainWindow(nullptr), m_system(system)
 {
   setWindowTitle(QString::fromStdString(Common::GetScmRevStr()));
@@ -324,7 +335,15 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
 
   Host::GetInstance()->SetMainWindowHandle(reinterpret_cast<void*>(winId()));
 
-  if (m_pending_boot != nullptr)
+  if (netplay_join)
+  {
+    NetPlayJoin();
+  }
+  else if (netplay_host)
+  {
+    NetPlayHost(netplay_host.value());
+  }
+  else if (m_pending_boot != nullptr)
   {
     StartGame(std::move(m_pending_boot));
     m_pending_boot.reset();
@@ -598,6 +617,7 @@ void MainWindow::ConnectMenuBar()
           &GameList::OnGameListVisibilityChanged);
 
   connect(m_menu_bar, &MenuBar::ShowAboutDialog, this, &MainWindow::ShowAboutDialog);
+  connect(m_menu_bar, &MenuBar::ShowUpdateDialog, this, &MainWindow::ShowUpdateDialog);
 
   connect(m_game_list, &GameList::SelectionChanged, m_menu_bar, &MenuBar::SelectionChanged);
   connect(this, &MainWindow::ReadOnlyModeChanged, m_menu_bar, &MenuBar::ReadOnlyModeChanged);
@@ -694,8 +714,9 @@ void MainWindow::ConnectToolBar()
   connect(m_tool_bar, &ToolBar::ScreenShotPressed, this, &MainWindow::ScreenShot);
   connect(m_tool_bar, &ToolBar::SettingsPressed, this, &MainWindow::ShowSettingsWindow);
   connect(m_tool_bar, &ToolBar::ControllersPressed, this, &MainWindow::ShowControllersWindow);
+  connect(m_tool_bar, &ToolBar::StartNetPlayPressed, this, &MainWindow::ShowNetPlaySetupDialog);
   connect(m_tool_bar, &ToolBar::GraphicsPressed, this, &MainWindow::ShowGraphicsWindow);
-
+  connect(m_tool_bar, &ToolBar::ViewGeckoCodes, this, &MainWindow::ShowGeckoCodes);
   connect(m_tool_bar, &ToolBar::StepPressed, m_code_widget, &CodeWidget::Step);
   connect(m_tool_bar, &ToolBar::StepOverPressed, m_code_widget, &CodeWidget::StepOver);
   connect(m_tool_bar, &ToolBar::StepOutPressed, m_code_widget, &CodeWidget::StepOut);
@@ -903,6 +924,7 @@ void MainWindow::Play(const std::optional<std::string>& savestate_path)
 
 void MainWindow::Pause()
 {
+
   Core::SetState(m_system, Core::State::Paused);
 }
 
@@ -983,8 +1005,8 @@ bool MainWindow::RequestStop()
 
     const Core::State state = Core::GetState(m_system);
 
-    // Only pause the game, if NetPlay is not running
-    bool pause = !Settings::Instance().GetNetPlayClient();
+    // Only pause the game if a netplay session is active (avoids deadlocking the CPU thread).
+    const bool pause = !NetPlay::IsNetPlayRunning();
 
     if (pause)
       Core::SetState(m_system, Core::State::Paused);
@@ -1215,6 +1237,7 @@ void MainWindow::StartGame(std::unique_ptr<BootParameters>&& parameters)
   // We need the render widget before booting.
   ShowRenderWidget();
 
+
   // Boot up, show an error if it fails to load the game.
   if (!BootManager::BootCore(m_system, std::move(parameters),
                              ::GetWindowSystemInfo(m_render_widget->windowHandle())))
@@ -1405,6 +1428,88 @@ void MainWindow::ShowAboutDialog()
 {
   AboutDialog about{this};
   about.exec();
+}
+
+namespace
+{
+constexpr char GITHUB_RELEASES_URL[] =
+    "https://api.github.com/repos/MarioPartyNetplay/Dolphin-MPN/releases/latest";
+
+std::optional<QJsonObject> FetchLatestRelease()
+{
+  Common::HttpRequest http_request;
+  const auto response = http_request.Get(GITHUB_RELEASES_URL);
+  if (!response)
+    return std::nullopt;
+
+  const QByteArray response_data(reinterpret_cast<const char*>(response->data()),
+                                 static_cast<int>(response->size()));
+  const QJsonDocument json_doc = QJsonDocument::fromJson(response_data);
+  if (!json_doc.isObject())
+    return std::nullopt;
+
+  return json_doc.object();
+}
+
+void PresentReleaseCheckResult(MainWindow* window, const std::optional<QJsonObject>& release,
+                               const bool manual_check)
+{
+  if (!window)
+    return;
+
+  if (!release)
+  {
+    if (manual_check)
+    {
+      QMessageBox::critical(window, MainWindow::tr("Error"),
+                            MainWindow::tr("Failed to fetch update information."));
+    }
+    return;
+  }
+
+  const QString current_version = QString::fromStdString(Common::GetScmDescStr());
+  const QString latest_version = release->value(QStringLiteral("tag_name")).toString();
+
+  if (current_version == latest_version)
+  {
+    if (manual_check)
+    {
+      QMessageBox::information(window, MainWindow::tr("Info"),
+                               MainWindow::tr("You are already up to date."));
+    }
+    return;
+  }
+
+  UserInterface::Dialog::UpdateDialog updater(window, *release, false);
+#ifdef _WIN32
+  QtUtils::SetQWidgetWindowDecorations(&updater);
+#endif
+  updater.exec();
+}
+
+void CheckForUpdatesAsync(MainWindow* window, const bool manual_check)
+{
+  QPointer<MainWindow> weak_window(window);
+  std::thread([weak_window, manual_check] {
+    const std::optional<QJsonObject> release = FetchLatestRelease();
+    QMetaObject::invokeMethod(
+        qApp,
+        [weak_window, release, manual_check] {
+          PresentReleaseCheckResult(weak_window, release, manual_check);
+        },
+        Qt::QueuedConnection);
+  }).detach();
+}
+}  // namespace
+
+void MainWindow::ShowUpdateDialog()
+{
+  CheckForUpdatesAsync(this, true);
+}
+
+void MainWindow::CheckForUpdatesAuto()
+{
+  CheckForUpdatesAsync(this, false);
 }
 
 void MainWindow::ShowHotkeyDialog()
@@ -1739,6 +1844,7 @@ bool MainWindow::NetPlayHost(const UICommon::GameFile& game)
   Settings::Instance().GetNetPlayServer()->ChangeGame(game.GetSyncIdentifier(),
                                                       m_game_list->GetNetPlayName(game));
 
+
   // Join our local server
   return NetPlayJoin();
 }
@@ -2007,8 +2113,8 @@ void MainWindow::OnExportRecording()
 
 void MainWindow::OnActivateChat()
 {
-  if (g_netplay_chat_ui)
-    g_netplay_chat_ui->Activate();
+  if (const auto chat_ui = GetNetPlayChatUI())
+    chat_ui->Activate();
 }
 
 void MainWindow::OnRequestGolfControl()
@@ -2055,7 +2161,7 @@ void MainWindow::OnConnectWiiRemote(int id)
   const Core::CPUThreadGuard guard(m_system);
   if (const auto bt = WiiUtils::GetBluetoothEmuDevice())
   {
-    const auto wm = bt->AccessWiimoteByIndex(id);
+    if (const auto wm = bt->AccessWiimoteByIndex(id))
     wm->Activate(!wm->IsConnected());
   }
 }
@@ -2153,4 +2259,16 @@ void MainWindow::ShowRiivolutionBootWidget(const UICommon::GameFile& game)
 
   AddRiivolutionPatches(boot_params.get(), std::move(w.GetPatches()));
   StartGame(std::move(boot_params));
+}
+
+void MainWindow::ShowGeckoCodes()
+{
+  if (!m_gecko_dialog)
+  {
+    m_gecko_dialog = new GeckoDialog(this);
+    InstallHotkeyFilter(m_gecko_dialog);
+  }
+  m_gecko_dialog->show();
+  m_gecko_dialog->raise();
+  m_gecko_dialog->activateWindow();
 }

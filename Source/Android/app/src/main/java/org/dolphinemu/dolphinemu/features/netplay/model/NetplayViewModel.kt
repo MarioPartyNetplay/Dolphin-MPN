@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dolphinemu.dolphinemu.features.netplay.NetplaySession
 import org.dolphinemu.dolphinemu.features.netplay.model.ControllerMapping.Companion.emptyControllerMapping
-import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
 import org.dolphinemu.dolphinemu.features.settings.model.NativeConfig
 import org.dolphinemu.dolphinemu.features.settings.model.StringSetting
@@ -109,19 +108,9 @@ class NetplayViewModel(
     private val _notAllPlayersHaveGame = Channel<Unit>(Channel.CONFLATED)
     val notAllPlayersHaveGame = _notAllPlayersHaveGame.receiveAsFlow()
 
-    private val _dualCoreWarning = Channel<Unit>(Channel.CONFLATED)
-    val dualCoreWarning = _dualCoreWarning.receiveAsFlow()
-
     fun startGame() {
         if (!netplaySession.doAllPlayersHaveGame()) {
             _notAllPlayersHaveGame.trySend(Unit)
-            return
-        }
-
-        if (BooleanSetting.MAIN_CPU_THREAD.boolean &&
-            !BooleanSetting.NETPLAY_SKIP_DUAL_CORE_WARNING.boolean
-        ) {
-            _dualCoreWarning.trySend(Unit)
             return
         }
 
@@ -130,14 +119,6 @@ class NetplayViewModel(
 
     fun confirmStartGame() {
         netplaySession.startGame()
-    }
-
-    fun setDualCoreEnabled(enabled: Boolean) {
-        BooleanSetting.MAIN_CPU_THREAD.setBoolean(NativeConfig.LAYER_BASE, enabled)
-    }
-
-    fun skipDualCoreWarning() {
-        BooleanSetting.NETPLAY_SKIP_DUAL_CORE_WARNING.setBoolean(NativeConfig.LAYER_BASE, true)
     }
 
     fun sendMessage(message: String) {
