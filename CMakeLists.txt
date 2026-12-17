@@ -717,7 +717,7 @@ dolphin_find_optional_system_library(LZO Externals/LZO)
 dolphin_find_optional_system_library_pkgconfig(lz4 liblz4>=1.8 LZ4::LZ4 Externals/lz4)
 
 # Force SPNG to use bundled version to avoid linking issues
-dolphin_add_bundled_library(SPNG AUTO Externals/libspng)
+dolphin_add_bundled_library(SPNG Externals/libspng)
 
 # libspng CMakeLists.txt already creates the spng::spng alias target
 add_subdirectory(Externals/FastLZ)
