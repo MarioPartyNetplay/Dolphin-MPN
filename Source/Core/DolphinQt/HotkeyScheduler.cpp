@@ -26,9 +26,11 @@
 #include "Core/FreeLookManager.h"
 #include "Core/HotkeyManager.h"
 #include "Core/IOS/IOS.h"
+#include "Core/NetPlayProto.h"
 #include "Core/State.h"
 #include "Core/System.h"
 #include "Core/WiiUtils.h"
+#include "Core/NetPlayProto.h"
 
 #ifdef HAS_LIBMGBA
 #include "DolphinQt/GBAWidget.h"
@@ -489,20 +491,40 @@ void HotkeyScheduler::Run()
       if (IsHotkey(HK_TOGGLE_TEXTURES))
         Config::SetCurrent(Config::GFX_HIRES_TEXTURES, !Config::Get(Config::GFX_HIRES_TEXTURES));
 
-      Core::SetIsThrottlerTempDisabled(IsHotkey(HK_TOGGLE_THROTTLE, true));
+      // Only allow throttle toggle (speedup) when not in an active netplay game
+      const bool throttle_allowed = !NetPlay::IsNetPlayRunning();
+      if (throttle_allowed)
+        Core::SetIsThrottlerTempDisabled(IsHotkey(HK_TOGGLE_THROTTLE, true));
+      else
+        Core::SetIsThrottlerTempDisabled(false);
 
-      if (IsHotkey(HK_TOGGLE_THROTTLE, true) && !Config::Get(Config::MAIN_AUDIO_MUTED) &&
+      if (throttle_allowed && IsHotkey(HK_TOGGLE_THROTTLE, true) &&
+          !Config::Get(Config::MAIN_AUDIO_MUTED) &&
           Config::Get(Config::MAIN_AUDIO_MUTE_ON_DISABLED_SPEED_LIMIT))
       {
         Config::SetCurrent(Config::MAIN_AUDIO_MUTED, true);
         AudioCommon::UpdateSoundStream(system);
       }
-      else if (!IsHotkey(HK_TOGGLE_THROTTLE, true) && Config::Get(Config::MAIN_AUDIO_MUTED) &&
+      else if (throttle_allowed && !IsHotkey(HK_TOGGLE_THROTTLE, true) &&
+               Config::Get(Config::MAIN_AUDIO_MUTED) &&
                Config::GetActiveLayerForConfig(Config::MAIN_AUDIO_MUTED) ==
                    Config::LayerType::CurrentRun)
       {
-        Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_MUTED);
-        AudioCommon::UpdateSoundStream(system);
+        Core::SetIsThrottlerTempDisabled(IsHotkey(HK_TOGGLE_THROTTLE, true));
+
+        if (IsHotkey(HK_TOGGLE_THROTTLE, true) && !Config::Get(Config::MAIN_AUDIO_MUTED) &&
+            Config::Get(Config::MAIN_AUDIO_MUTE_ON_DISABLED_SPEED_LIMIT))
+        {
+          Config::SetCurrent(Config::MAIN_AUDIO_MUTED, true);
+          AudioCommon::UpdateSoundStream(system);
+        }
+        else if (!IsHotkey(HK_TOGGLE_THROTTLE, true) && Config::Get(Config::MAIN_AUDIO_MUTED) &&
+                 Config::GetActiveLayerForConfig(Config::MAIN_AUDIO_MUTED) ==
+                     Config::LayerType::CurrentRun)
+        {
+          Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_MUTED);
+          AudioCommon::UpdateSoundStream(system);
+        }
       }
 
       auto ShowEmulationSpeed = [] {

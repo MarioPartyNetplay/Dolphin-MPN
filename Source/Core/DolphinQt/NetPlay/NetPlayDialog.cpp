@@ -32,6 +32,7 @@
 #include "Common/Config/Config.h"
 #include "Common/Logging/Log.h"
 #include "Common/TraversalClient.h"
+#include "Common/Version.h"
 #include "Core/NetPlayCommon.h"
 #include "Core/NetPlayProto.h"
 

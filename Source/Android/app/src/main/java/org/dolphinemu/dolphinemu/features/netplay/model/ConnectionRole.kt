@@ -19,8 +19,13 @@ sealed class ConnectionRole(
         loadingLabelId = R.string.netplay_connection_role_host_loading,
     )
 
+    object Browser : ConnectionRole(
+        labelId = R.string.netplay_connection_role_browser,
+        loadingLabelId = R.string.netplay_connection_role_connect_loading,
+    )
+
     companion object {
         val all: List<ConnectionRole>
-            get() = listOf(Connect, Host)
+            get() = listOf(Connect, Host, Browser)
     }
 }

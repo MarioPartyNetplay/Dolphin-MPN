@@ -23,6 +23,7 @@
 #endif  // USE_RETRO_ACHIEVEMENTS
 #include <QTextEdit>
 #include <QVBoxLayout>
+#include <QSizePolicy>
 
 #include "Common/FileUtil.h"
 #include "Common/IniFile.h"
@@ -35,7 +36,6 @@
 #include "DolphinQt/Config/CheatCodeEditor.h"
 #include "DolphinQt/Config/CheatWarningWidget.h"
 #include "DolphinQt/Config/HardcoreWarningWidget.h"
-#include "DolphinQt/QtUtils/ModalMessageBox.h"
 #include "DolphinQt/QtUtils/NonDefaultQPushButton.h"
 #include "DolphinQt/QtUtils/QtUtils.h"
 #include "DolphinQt/QtUtils/WrapInScrollArea.h"
@@ -86,6 +86,7 @@ void GeckoCodeWidget::CreateWidgets()
   m_hc_warning = new HardcoreWarningWidget(this);
 #endif  // USE_RETRO_ACHIEVEMENTS
   m_code_list = new QtUtils::MinimumSizeHintWidget<QListWidget>;
+  m_code_list->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   m_name_label = new QLabel;
   m_creator_label = new QLabel;
 
@@ -98,37 +99,42 @@ void GeckoCodeWidget::CreateWidgets()
   m_code_description = new QTextEdit;
   m_code_description->setFont(monospace);
   m_code_description->setReadOnly(true);
-  m_code_description->setFixedHeight(line_height * 5);
+  m_code_description->setMinimumHeight(line_height * 2.5);
+  m_code_description->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
   m_code_view = new QTextEdit;
   m_code_view->setFont(monospace);
   m_code_view->setReadOnly(true);
-  m_code_view->setFixedHeight(line_height * 10);
+  m_code_view->setMinimumHeight(line_height * 2.5);
+  m_code_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
   m_add_code = new NonDefaultQPushButton(tr("&Add New Code..."));
   m_edit_code = new NonDefaultQPushButton(tr("&Edit Code..."));
   m_remove_code = new NonDefaultQPushButton(tr("&Remove Code"));
-  m_download_codes = new NonDefaultQPushButton(tr("Download Codes"));
-  m_toggle_all_codes = new NonDefaultQPushButton(tr("Disable All"));
 
+  m_code_list->setEnabled(!m_game_id.empty());
+  m_name_label->setEnabled(!m_game_id.empty());
+  m_creator_label->setEnabled(!m_game_id.empty());
+  m_code_description->setEnabled(!m_game_id.empty());
+  m_code_view->setEnabled(!m_game_id.empty());
+
+  m_add_code->setEnabled(!m_game_id.empty());
+  m_edit_code->setEnabled(false);
+  m_remove_code->setEnabled(false);
   m_cheat_code_editor = new CheatCodeEditor(this);
 
-  m_download_codes->setToolTip(tr("Download Codes from the WiiRD Database"));
+  auto* layout = new QVBoxLayout;
 
-  auto* const layout = new QVBoxLayout{this};
-
-  layout->addWidget(m_warning);
+  layout->addWidget(m_warning, 0);
 #ifdef USE_RETRO_ACHIEVEMENTS
-  layout->addWidget(m_hc_warning);
+  layout->addWidget(m_hc_warning, 0);
 #endif  // USE_RETRO_ACHIEVEMENTS
-  layout->addWidget(m_code_list);
+  layout->addWidget(m_code_list, 4); // Give the code list more space
 
   auto* info_layout = new QFormLayout;
-
   info_layout->addRow(tr("Name:"), m_name_label);
   info_layout->addRow(tr("Creator:"), m_creator_label);
   info_layout->addRow(tr("Description:"), static_cast<QWidget*>(nullptr));
-
   info_layout->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
 
   for (QLabel* label : {m_name_label, m_creator_label})
@@ -137,19 +143,20 @@ void GeckoCodeWidget::CreateWidgets()
     label->setCursor(Qt::IBeamCursor);
   }
 
-  layout->addLayout(info_layout);
-  layout->addWidget(m_code_description);
-  layout->addWidget(m_code_view);
+  layout->addLayout(info_layout, 0); // Minimal space for info
+  layout->addWidget(m_code_description, 1); // Less space for description
+  layout->addWidget(m_code_view, 2); // Some space for code view
 
   QHBoxLayout* btn_layout = new QHBoxLayout;
-
   btn_layout->addWidget(m_add_code);
   btn_layout->addWidget(m_edit_code);
   btn_layout->addWidget(m_remove_code);
-  btn_layout->addWidget(m_download_codes);
-  btn_layout->addWidget(m_toggle_all_codes);
 
-  layout->addLayout(btn_layout);
+  layout->addLayout(btn_layout, 0);
+  
+  setLayout(layout);
+  setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  setMinimumSize(300, 200);
 }
 
 void GeckoCodeWidget::ConnectWidgets()
@@ -165,8 +172,6 @@ void GeckoCodeWidget::ConnectWidgets()
   connect(m_add_code, &QPushButton::clicked, this, &GeckoCodeWidget::AddCode);
   connect(m_remove_code, &QPushButton::clicked, this, &GeckoCodeWidget::RemoveCode);
   connect(m_edit_code, &QPushButton::clicked, this, &GeckoCodeWidget::EditCode);
-  connect(m_download_codes, &QPushButton::clicked, this, &GeckoCodeWidget::DownloadCodes);
-  connect(m_toggle_all_codes, &QPushButton::clicked, this, &GeckoCodeWidget::ToggleAllCodes);
   connect(m_warning, &CheatWarningWidget::OpenCheatEnableSettings, this,
           &GeckoCodeWidget::OpenGeneralSettings);
 #ifdef USE_RETRO_ACHIEVEMENTS
@@ -216,7 +221,6 @@ void GeckoCodeWidget::OnItemChanged(QListWidgetItem* item)
   if (!m_restart_required)
     Gecko::SetActiveCodes(m_gecko_codes, m_game_id, m_game_revision);
 
-  UpdateToggleButton();
   SaveCodes();
 }
 
@@ -291,7 +295,6 @@ void GeckoCodeWidget::LoadCodes()
   m_add_code->setEnabled(!m_game_id.empty());
   m_edit_code->setEnabled(false);
   m_remove_code->setEnabled(false);
-  m_download_codes->setEnabled(!m_game_id.empty());
 
   UpdateList();
 }
@@ -339,21 +342,6 @@ void GeckoCodeWidget::SortDisabledCodesFirst()
   std::ranges::stable_partition(m_gecko_codes, std::logical_not{}, &Gecko::GeckoCode::enabled);
   UpdateList();
   SaveCodes();
-}
-
-bool GeckoCodeWidget::IsEveryCodeEnabled()
-{
-  return std::ranges::all_of(m_gecko_codes, &Gecko::GeckoCode::enabled);
-}
-
-void GeckoCodeWidget::UpdateToggleButton()
-{
-  if (IsEveryCodeEnabled())
-    m_toggle_all_codes->setText(tr("Disable All"));
-  else
-    m_toggle_all_codes->setText(tr("Enable All"));
-
-  m_toggle_all_codes->setDisabled(m_gecko_codes.empty());
 }
 
 void GeckoCodeWidget::OnListReordered()
@@ -411,76 +399,4 @@ void GeckoCodeWidget::UpdateList()
   }
 
   m_code_list->setDragDropMode(QAbstractItemView::InternalMove);
-  UpdateToggleButton();
-}
-
-void GeckoCodeWidget::DownloadCodes()
-{
-  const auto codes_result = Gecko::DownloadCodes(m_gametdb_id);
-
-  if (!codes_result)
-  {
-    QString message = tr("Failed to download Gecko codes. The code server may be temporarily "
-                         "unavailable. Please try again later.");
-
-    const int http_response_code = codes_result.error();
-    if (http_response_code > 0)
-      message += tr("\n\nServer response: HTTP %1.").arg(http_response_code);
-
-    ModalMessageBox::critical(this, tr("Download Failed"), message);
-    return;
-  }
-
-  const std::vector<Gecko::GeckoCode>& codes = *codes_result;
-  if (codes.empty())
-  {
-    ModalMessageBox::critical(this, tr("Error"), tr("File contained no codes."));
-    return;
-  }
-
-  size_t added_count = 0;
-
-  for (const auto& code : codes)
-  {
-    auto it = std::ranges::find(m_gecko_codes, code);
-
-    if (it == m_gecko_codes.end())
-    {
-      m_gecko_codes.push_back(code);
-      added_count++;
-    }
-  }
-
-  UpdateList();
-  SaveCodes();
-
-  ModalMessageBox::information(
-      this, tr("Download complete"),
-      tr("Downloaded %1 codes. (added %2)")
-          .arg(QString::number(codes.size()), QString::number(added_count)));
-}
-
-void GeckoCodeWidget::ToggleAllCodes()
-{
-  const bool new_state = !IsEveryCodeEnabled();
-  const Qt::CheckState new_check_state =
-      new_state ? Qt::CheckState::Checked : Qt::CheckState::Unchecked;
-
-  {
-    // Without this blocker, the call to setCheckState below would end up loading and saving the ini
-    // file once per code.
-    QSignalBlocker blocker(m_code_list);
-
-    for (int i = 0; i < static_cast<int>(m_gecko_codes.size()); ++i)
-    {
-      m_gecko_codes[i].enabled = new_state;
-      m_code_list->item(i)->setCheckState(new_check_state);
-    }
-  }
-
-  if (!m_restart_required)
-    Gecko::SetActiveCodes(m_gecko_codes, m_game_id, m_game_revision);
-
-  UpdateList();
-  SaveCodes();
 }

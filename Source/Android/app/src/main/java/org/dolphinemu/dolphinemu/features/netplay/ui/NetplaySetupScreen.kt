@@ -4,18 +4,18 @@
 
 package org.dolphinemu.dolphinemu.features.netplay.ui
 
-import android.Manifest
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,9 +54,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -70,6 +74,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.features.netplay.model.ConnectionRole
 import org.dolphinemu.dolphinemu.features.netplay.model.ConnectionType
+import org.dolphinemu.dolphinemu.features.netplay.model.NetplayBrowserSession
 import org.dolphinemu.dolphinemu.ui.theme.DolphinScaffold
 import org.dolphinemu.dolphinemu.ui.theme.DolphinTheme
 import org.dolphinemu.dolphinemu.ui.theme.MenuSpacer
@@ -100,6 +105,14 @@ fun NetplaySetupScreen(
     onHostPortChanged: (String) -> Unit,
     useUpnp: Boolean,
     onUseUpnpChanged: (Boolean) -> Unit,
+    showInBrowser: Boolean,
+    onShowInBrowserChanged: (Boolean) -> Unit,
+    browserSessions: List<NetplayBrowserSession>,
+    browserRefreshing: Boolean,
+    browserLoaded: Boolean,
+    browserError: String,
+    onRefreshBrowser: () -> Unit,
+    onJoinSession: (NetplayBrowserSession) -> Unit,
     onHostClicked: () -> Unit,
     onConnectClicked: () -> Unit,
 ) {
@@ -131,20 +144,12 @@ fun NetplaySetupScreen(
             }
         },
         floatingActionButton = {
+            if (connectionRole != ConnectionRole.Browser) {
             ExtendedFloatingActionButton(
-                onClick = {
-                    if (
-                        localNetworkPermissionState != null &&
-                        !localNetworkPermissionState.status.isGranted &&
-                        !localNetworkPermissionState.status.shouldShowRationale
-                    ) {
-                        localNetworkPermissionState.launchPermissionRequest()
-                    } else {
-                        when (connectionRole) {
-                            ConnectionRole.Host -> onHostClicked()
-                            ConnectionRole.Connect -> onConnectClicked()
-                        }
-                    }
+                onClick = when (connectionRole) {
+                    ConnectionRole.Host -> onHostClicked
+                    ConnectionRole.Connect -> onConnectClicked
+                    ConnectionRole.Browser -> onConnectClicked
                 },
             ) {
                 if (connecting) {
@@ -158,6 +163,7 @@ fun NetplaySetupScreen(
                 } else {
                     Text(stringResource(connectionRole.labelId))
                 }
+            }
             }
         }
     ) { innerPadding ->
@@ -187,7 +193,13 @@ fun NetplaySetupScreen(
                 .consumeWindowInsets(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(bottom = DolphinTheme.fabClearancePadding)
+                .padding(
+                    bottom = if (connectionRole == ConnectionRole.Browser) {
+                        0.dp
+                    } else {
+                        DolphinTheme.fabClearancePadding
+                    }
+                )
         ) {
             SecondaryTabRow(selectedTabIndex = ConnectionRole.all.indexOf(connectionRole)) {
                 ConnectionRole.all.forEach { role ->
@@ -220,7 +232,16 @@ fun NetplaySetupScreen(
                     onHostPortChanged = onHostPortChanged,
                     useUpnp = useUpnp,
                     onUseUpnpChanged = onUseUpnpChanged,
+                    showInBrowser = showInBrowser,
+                    onShowInBrowserChanged = onShowInBrowserChanged,
                     connectionRole = connectionRole,
+                    browserSessions = browserSessions,
+                    browserRefreshing = browserRefreshing,
+                    browserLoaded = browserLoaded,
+                    browserError = browserError,
+                    connecting = connecting,
+                    onRefreshBrowser = onRefreshBrowser,
+                    onJoinSession = onJoinSession,
                 )
             }
         }
@@ -243,8 +264,30 @@ private fun NetplaySetupContent(
     onHostPortChanged: (String) -> Unit,
     useUpnp: Boolean,
     onUseUpnpChanged: (Boolean) -> Unit,
+    showInBrowser: Boolean,
+    onShowInBrowserChanged: (Boolean) -> Unit,
     connectionRole: ConnectionRole,
+    browserSessions: List<NetplayBrowserSession>,
+    browserRefreshing: Boolean,
+    browserLoaded: Boolean,
+    browserError: String,
+    connecting: Boolean,
+    onRefreshBrowser: () -> Unit,
+    onJoinSession: (NetplayBrowserSession) -> Unit,
 ) {
+    if (connectionRole == ConnectionRole.Browser) {
+        BrowserMenu(
+            sessions = browserSessions,
+            refreshing = browserRefreshing,
+            loaded = browserLoaded,
+            error = browserError,
+            connecting = connecting,
+            onRefresh = onRefreshBrowser,
+            onJoinSession = onJoinSession,
+        )
+        return
+    }
+
     OutlinedTextField(
         value = nickname,
         onValueChange = onNicknameChanged,
@@ -279,7 +322,11 @@ private fun NetplaySetupContent(
             onHostPortChanged = onHostPortChanged,
             useUpnp = useUpnp,
             onUseUpnpChanged = onUseUpnpChanged,
+            showInBrowser = showInBrowser,
+            onShowInBrowserChanged = onShowInBrowserChanged,
         )
+
+        ConnectionRole.Browser -> Unit
     }
 
     LocalNetworkPermissionInfo(
@@ -383,6 +430,8 @@ private fun HostMenu(
     onHostPortChanged: (String) -> Unit,
     useUpnp: Boolean,
     onUseUpnpChanged: (Boolean) -> Unit,
+    showInBrowser: Boolean,
+    onShowInBrowserChanged: (Boolean) -> Unit,
 ) {
     if (connectionType == ConnectionType.DirectConnection) {
         Row(
@@ -503,6 +552,135 @@ private fun LocalNetworkPermissionInfo(
             }
         }
     }
+
+    OutlinedButton(
+        onClick = { onShowInBrowserChanged(!showInBrowser) },
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = Modifier.height(64.dp),
+    ) {
+        Text(text = stringResource(R.string.netplay_show_in_browser))
+        Spacer(modifier = Modifier.width(12.dp))
+        Checkbox(
+            checked = showInBrowser,
+            onCheckedChange = null,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun BrowserMenu(
+    sessions: List<NetplayBrowserSession>,
+    refreshing: Boolean,
+    loaded: Boolean,
+    error: String,
+    connecting: Boolean,
+    onRefresh: () -> Unit,
+    onJoinSession: (NetplayBrowserSession) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 180.dp)
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        BrowserRow(
+            name = stringResource(R.string.netplay_players_name),
+            game = stringResource(R.string.netplay_game_label),
+            players = stringResource(R.string.netplay_players_label),
+            inGame = stringResource(R.string.netplay_browser_in_game),
+            header = true,
+        )
+        HorizontalDivider()
+        sessions.forEach { session ->
+            BrowserRow(
+                name = session.name,
+                game = session.gameId,
+                players = session.playerCount.toString(),
+                inGame = stringResource(if (session.inGame) R.string.yes else R.string.no),
+                header = false,
+                modifier = Modifier.clickable(enabled = !connecting) { onJoinSession(session) },
+            )
+            HorizontalDivider()
+        }
+    }
+
+    MenuSpacer()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (refreshing || connecting) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = when {
+                connecting -> stringResource(R.string.netplay_connection_role_connect_loading)
+                refreshing -> stringResource(R.string.netplay_browser_refreshing)
+                error.isNotEmpty() -> stringResource(R.string.netplay_browser_refresh_error, error)
+                loaded -> pluralStringResource(
+                    R.plurals.netplay_browser_sessions_found,
+                    sessions.size,
+                    sessions.size,
+                )
+                else -> ""
+            }
+        )
+    }
+
+    MenuSpacer()
+
+    OutlinedButton(
+        onClick = onRefresh,
+        enabled = !refreshing && !connecting,
+    ) {
+        Text(stringResource(R.string.netplay_browser_refresh))
+    }
+}
+
+@Composable
+private fun BrowserRow(
+    name: String,
+    game: String,
+    players: String,
+    inGame: String,
+    header: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .then(
+                if (header) {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                } else {
+                    Modifier
+                }
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BrowserCell(name, Modifier.weight(1.4f))
+        VerticalDivider(modifier = Modifier.fillMaxHeight())
+        BrowserCell(game, Modifier.weight(1f))
+        VerticalDivider(modifier = Modifier.fillMaxHeight())
+        BrowserCell(players, Modifier.weight(0.7f))
+        VerticalDivider(modifier = Modifier.fillMaxHeight())
+        BrowserCell(inGame, Modifier.weight(0.8f))
+    }
+}
+
+@Composable
+private fun BrowserCell(text: String, modifier: Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Preview
@@ -529,6 +707,14 @@ private fun NetplaySetupScreenPreview() {
             onHostPortChanged = {},
             useUpnp = false,
             onUseUpnpChanged = {},
+            showInBrowser = true,
+            onShowInBrowserChanged = {},
+            browserSessions = emptyList(),
+            browserRefreshing = false,
+            browserLoaded = true,
+            browserError = "",
+            onRefreshBrowser = {},
+            onJoinSession = {},
             onHostClicked = {},
             onConnectClicked = {},
         )

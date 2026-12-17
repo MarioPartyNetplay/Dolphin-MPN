@@ -25,22 +25,6 @@ const std::string& GetEmulatorName()
   return emulator_name;
 }
 
-const std::string& GetScmRevStr()
-{
-  static const std::string scm_rev_str = EMULATOR_NAME " "
-  // Note this macro can be empty if the master branch does not exist.
-#if 1 - SCM_COMMITS_AHEAD_MASTER - 1 != 0
-                                                       "[" SCM_BRANCH_STR "] "
-#endif
-
-#ifdef __INTEL_COMPILER
-      BUILD_TYPE_STR SCM_DESC_STR "-ICC";
-#else
-      BUILD_TYPE_STR SCM_DESC_STR;
-#endif
-  return scm_rev_str;
-}
-
 const std::string& GetScmRevGitStr()
 {
   static const std::string scm_rev_git_str = SCM_REV_STR;
@@ -51,6 +35,12 @@ const std::string& GetScmDescStr()
 {
   static const std::string scm_desc_str = SCM_DESC_STR;
   return scm_desc_str;
+
+}
+const std::string& GetScmRevStr()
+{
+  static const std::string scm_rev_str = std::string("Dolphin MPN (") + SCM_DESC_STR + ")";
+  return scm_rev_str;
 }
 
 const std::string& GetScmBranchStr()
@@ -79,17 +69,19 @@ const std::string& GetScmUpdateTrackStr()
 
 const std::string& GetNetplayDolphinVer()
 {
-#ifdef _WIN32
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Windows";
-#elif __APPLE__
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " macOS";
-#elif ANDROID
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Android";
-#elif __linux__
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR " Linux";
+#if defined(_WIN32)
+  static constexpr char platform[] = "Windows";
+#elif defined(__APPLE__)
+  static constexpr char platform[] = "macOS";
+#elif defined(ANDROID)
+  static constexpr char platform[] = "Android";
+#elif defined(__linux__)
+  static constexpr char platform[] = "Linux";
 #else
-  static const std::string netplay_dolphin_ver = SCM_DESC_STR;
+  static constexpr char platform[] = "Unknown";
 #endif
+  static const std::string netplay_dolphin_ver =
+      std::string("MPN (") + SCM_DESC_STR + ") - " + platform;
   return netplay_dolphin_ver;
 }
 

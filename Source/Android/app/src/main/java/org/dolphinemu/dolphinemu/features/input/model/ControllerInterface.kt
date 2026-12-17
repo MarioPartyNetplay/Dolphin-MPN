@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * This class interfaces with the native ControllerInterface,
  * which is where the emulator core gets inputs from.
  */
+@Keep
 object ControllerInterface {
     private var inputDeviceListener: InputDeviceListener? = null
     private var handlerThread: HandlerThread? = null
@@ -156,7 +157,7 @@ object ControllerInterface {
 
     @Keep
     @JvmStatic
-    private fun getVibratorManager(device: InputDevice): DolphinVibratorManager {
+    private fun getDeviceVibratorManager(device: InputDevice): DolphinVibratorManager {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             DolphinVibratorManagerPassthrough(device.vibratorManager)
         } else {

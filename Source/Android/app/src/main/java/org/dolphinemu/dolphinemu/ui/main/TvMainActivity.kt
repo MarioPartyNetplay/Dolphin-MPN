@@ -149,6 +149,65 @@ class TvMainActivity : FragmentActivity(), MainView, OnRefreshListener {
         GridOptionDialogFragment().show(supportFragmentManager, "gridOptions")
     }
 
+    /**
+     * Callback from AddDirectoryActivity. Applies any changes necessary to the GameGridActivity.
+     *
+     * @param requestCode An int describing whether the Activity that is returning did so successfully.
+     * @param resultCode  An int describing what Activity is giving us this callback.
+     * @param result      The information the returning Activity is providing us.
+     */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, result: Intent?) {
+        super.onActivityResult(requestCode, resultCode, result)
+
+        // If the user picked a file, as opposed to just backing out.
+        if (resultCode == RESULT_OK) {
+            val uri = result!!.data
+            when (requestCode) {
+                MainPresenter.REQUEST_DIRECTORY -> {
+                    if (DirectoryInitialization.preferOldFolderPicker(this)) {
+                        presenter.onDirectorySelected(FileBrowserHelper.getSelectedPath(result))
+                    } else {
+                        presenter.onDirectorySelected(result)
+                    }
+                }
+
+                MainPresenter.REQUEST_GAME_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.GAME_LIKE_EXTENSIONS
+                    ) { EmulationActivity.launch(this, uri.toString(), false) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
+
+                MainPresenter.REQUEST_WAD_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.WAD_EXTENSION
+                    ) { presenter.installWAD(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
+
+                MainPresenter.REQUEST_WII_SAVE_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.BIN_EXTENSION
+                    ) { presenter.importWiiSave(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
+
+                MainPresenter.REQUEST_NAND_BIN_FILE -> if (uri != null) {
+                    FileBrowserHelper.runAfterExtensionCheck(
+                        this, uri, FileBrowserHelper.BIN_EXTENSION
+                    ) { presenter.importNANDBin(uri.toString()) }
+                } else {
+                    MainPresenter.skipRescanningLibrary()
+                }
+            }
+        } else {
+            MainPresenter.skipRescanningLibrary()
+        }
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<String>,

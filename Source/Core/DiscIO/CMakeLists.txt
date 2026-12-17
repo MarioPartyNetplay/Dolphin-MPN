@@ -62,15 +62,15 @@ add_library(discio
   WIABlob.h
   WIACompression.cpp
   WIACompression.h
+  WiiBanner.cpp
+  WiiBanner.h
   WiiEncryptionCache.cpp
   WiiEncryptionCache.h
-  WiiSaveBanner.cpp
-  WiiSaveBanner.h
+
 )
 
 target_link_libraries(discio
 PUBLIC
-  core
   BZip2::BZip2
   LibLZMA::LibLZMA
   zstd::zstd
@@ -80,7 +80,12 @@ PRIVATE
   MINIZIP::minizip-ng
   pugixml
   ZLIB::ZLIB
+  FastLZ
 )
+
+# Link to core PRIVATE to avoid circular dependency propagation, but we need it for ARCUnpacker
+# The circular dependency (core <-> discio) is handled by CMake's dependency resolution
+target_link_libraries(discio PRIVATE core)
 
 if(MSVC)
   # Add precompiled header

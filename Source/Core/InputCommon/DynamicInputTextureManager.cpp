@@ -11,8 +11,8 @@
 #include "Core/ConfigManager.h"
 
 #include "InputCommon/DynamicInputTextures/DITConfiguration.h"
-#include "InputCommon/ImageOperations.h"
 #include "VideoCommon/HiresTextures.h"
+#include "VideoCommon/VideoConfig.h"
 
 namespace InputCommon
 {
@@ -22,10 +22,18 @@ DynamicInputTextureManager::~DynamicInputTextureManager() = default;
 
 void DynamicInputTextureManager::Load()
 {
+  if (!g_ActiveConfig.bHiresTextures1)
+    return;
+
   m_configuration.clear();
-  const std::set<std::string> dynamic_input_directories =
-      GetTextureDirectoriesForFirstMatchingGameId(File::GetUserPath(D_DYNAMICINPUT_IDX),
-                                                  SConfig::GetInstance().GetGameIDsForTextures());
+
+  const std::string& game_id = SConfig::GetInstance().GetGameID();
+  std::set<std::string> dynamic_input_directories =
+      GetTextureDirectoriesWithGameId(File::GetUserPath(D_DYNAMICINPUT_IDX), game_id);
+
+  const std::set<std::string> additional_texture_directories = GetTextureDirectoriesWithGameId(File::GetSysDirectory() + "/Load/DynamicInputTextures/", game_id); 
+  dynamic_input_directories.insert(additional_texture_directories.begin(), additional_texture_directories.end());
+
 
   for (const auto& dynamic_input_directory : dynamic_input_directories)
   {
@@ -40,34 +48,9 @@ void DynamicInputTextureManager::Load()
 void DynamicInputTextureManager::GenerateTextures(const Common::IniFile& file,
                                                   const std::vector<std::string>& controller_names)
 {
-  DynamicInputTextures::OutputDetails output;
   for (const auto& configuration : m_configuration)
   {
-    configuration.GenerateTextures(file, controller_names, &output);
-  }
-  // write to highest preference gameid for textures
-  const std::string& game_id_for_textures = SConfig::GetInstance().GetGameIDForTextures();
-  for (const auto& [generated_folder_name, images] : output)
-  {
-    const auto hi_res_folder = File::GetUserPath(D_HIRESTEXTURES_IDX) + generated_folder_name;
-
-    if (!File::IsDirectory(hi_res_folder))
-    {
-      File::CreateDir(hi_res_folder);
-    }
-
-    const auto game_id_folder = hi_res_folder + DIR_SEP + "gameids";
-    if (!File::IsDirectory(game_id_folder))
-    {
-      File::CreateDir(game_id_folder);
-    }
-
-    File::CreateEmptyFile(game_id_folder + DIR_SEP + game_id_for_textures + ".txt");
-
-    for (const auto& [image_name, image] : images)
-    {
-      WriteImage(hi_res_folder + DIR_SEP + image_name, image);
-    }
+    (void)configuration.GenerateTextures(file, controller_names);
   }
 }
 }  // namespace InputCommon
