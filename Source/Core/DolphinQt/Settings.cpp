@@ -90,6 +90,13 @@ Settings::Settings()
       QueueOnObject(this, [this] { emit DevicesChanged(); });
     }
   });
+
+  connect(this, &Settings::HardcoreModeChanged, this, [this](bool hardcore) {
+    if (hardcore)
+      emit DebugModeToggled(false);
+    else if (Config::IsDebuggingEnabled())
+      emit DebugModeToggled(true);
+  });
 }
 
 Settings::~Settings()
@@ -861,7 +868,7 @@ bool Settings::IsAssemblerVisible() const
 
 void Settings::RefreshWidgetVisibility()
 {
-  emit DebugModeToggled(IsDebugModeEnabled());
+  emit DebugModeToggled(Config::IsDebuggingEnabled());
   emit LogVisibilityChanged(IsLogVisible());
   emit LogConfigVisibilityChanged(IsLogConfigVisible());
   emit GameCountVisibilityChanged(IsGameCountVisible());
@@ -912,21 +919,6 @@ void Settings::SetAutoUpdateTrack(const QString& mode)
 QString Settings::GetAutoUpdateTrack() const
 {
   return QString::fromStdString(Config::Get(Config::MAIN_AUTOUPDATE_UPDATE_TRACK));
-}
-
-void Settings::SetFallbackRegion(const DiscIO::Region& region)
-{
-  if (region == GetFallbackRegion())
-    return;
-
-  Config::SetBase(Config::MAIN_FALLBACK_REGION, region);
-
-  emit FallbackRegionChanged(region);
-}
-
-DiscIO::Region Settings::GetFallbackRegion() const
-{
-  return Config::Get(Config::MAIN_FALLBACK_REGION);
 }
 
 void Settings::SetAnalyticsEnabled(bool enabled)

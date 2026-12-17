@@ -44,6 +44,8 @@ modules:
     buildsystem: cmake-ninja
     builddir: true
     build-options:
+      build-args:
+        - --share=network
       # don't use any default flags provided by the SDK
       cflags: ""
       cflags-override: true
@@ -51,7 +53,6 @@ modules:
       cxxflags-override: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
-      - -DENABLE_ALSA=OFF
       - -DENABLE_SDL=ON
       - -DENABLE_EVDEV=ON
       - -DDISTRIBUTOR=dolphin-emu.org

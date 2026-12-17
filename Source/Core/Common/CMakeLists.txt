@@ -99,6 +99,8 @@ add_library(common
   JsonUtil.h
   JsonUtil.cpp
   Lazy.h
+  LazyMemoryRegionBitSet.cpp
+  LazyMemoryRegionBitSet.h
   LinearDiskCache.h
   UnixUtil.h
   LocaleUtil.cpp
@@ -138,8 +140,6 @@ add_library(common
   SDCardUtil.h
   SettingsHandler.cpp
   SettingsHandler.h
-  SFMLHelper.cpp
-  SFMLHelper.h
   SmallVector.h
   SocketContext.cpp
   SocketContext.h

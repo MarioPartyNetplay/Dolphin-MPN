@@ -1,6 +1,6 @@
 if (WIN32)
-  set(DOLPHIN_QT_X64_ROOT "${CMAKE_SOURCE_DIR}/Externals/Qt/Qt6.8.3/x64")
-  set(DOLPHIN_QT_ARM64_ROOT "${CMAKE_SOURCE_DIR}/Externals/Qt/Qt6.8.3/ARM64")
+  set(DOLPHIN_QT_X64_ROOT "${PROJECT_SOURCE_DIR}/Externals/Qt/Qt6.8.3/x64")
+  set(DOLPHIN_QT_ARM64_ROOT "${PROJECT_SOURCE_DIR}/Externals/Qt/Qt6.8.3/ARM64")
 
   if(_M_ARM_64)
     list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/Externals/Qt/Qt6.8.0/ARM64")
@@ -20,7 +20,7 @@ endif()
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets Svg)
 
 if (Qt6_VERSION VERSION_GREATER_EQUAL 6.10.0)
   # GuiPrivate is needed to #include qplatformnativeinterface.h in MainWindow.cpp with Qt 6.10+.
@@ -352,6 +352,8 @@ add_executable(dolphin-mpn
   QtUtils/ClearLayoutRecursively.cpp
   QtUtils/ClearLayoutRecursively.h
   QtUtils/ClickableStatusBar.h
+  QtUtils/CubebUtils.cpp
+  QtUtils/CubebUtils.h
   QtUtils/DolphinFileDialog.cpp
   QtUtils/DolphinFileDialog.h
   QtUtils/DoubleClickEventFilter.cpp
@@ -635,7 +637,7 @@ find_package(Gettext)
 
 if(WIN32 AND NOT Gettext_FOUND)
   message(STATUS "Using Gettext from Externals")
-  set(GETTEXT_MSGFMT_EXECUTABLE "${CMAKE_SOURCE_DIR}/Externals/gettext/msgfmt.exe")
+  set(GETTEXT_MSGFMT_EXECUTABLE "${PROJECT_SOURCE_DIR}/Externals/gettext/msgfmt.exe")
 endif()
 
 if(GETTEXT_MSGFMT_EXECUTABLE)
@@ -655,6 +657,16 @@ if(GETTEXT_MSGFMT_EXECUTABLE)
       set(mo_dir ${CMAKE_CURRENT_BINARY_DIR}/${lang})
       set(mo ${mo_dir}/dolphin-mpn.mo)
     endif()
+
+    if(APPLE)
+      # set_source_files_properties for MACOSX_PACKAGE_LOCATION won't work with CMAKE_RUNTIME_OUTPUT_DIRECTORY
+      # because it contains a generator expression, which won't be evaluated. We don't need to place translations
+      # next to the binary on macOS anyway, so just use a staging directory in CMAKE_CURRENT_BINARY_DIR.
+      set(mo_dir "${CMAKE_CURRENT_BINARY_DIR}/Languages/${lang}")
+    else()
+      set(mo_dir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Languages/${lang}")
+    endif()
+    set(mo ${mo_dir}/dolphin-mpn .mo)
 
     target_sources(dolphin-mpn PRIVATE ${mo})
     source_group("Localization\\\\Generated" FILES ${mo})
@@ -706,14 +718,14 @@ if(APPLE)
   set_source_files_properties("${qtmacstyle_location}" PROPERTIES MACOSX_PACKAGE_LOCATION MacOS/styles)
 
   # Copy resources into the bundle
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Data/Sys")
-  file(GLOB_RECURSE resources RELATIVE "${CMAKE_SOURCE_DIR}/Data" "${CMAKE_SOURCE_DIR}/Data/Sys/*")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/Data/Sys")
+  file(GLOB_RECURSE resources RELATIVE "${PROJECT_SOURCE_DIR}/Data" "${PROJECT_SOURCE_DIR}/Data/Sys/*")
   foreach(res ${resources})
     target_sources(dolphin-mpn PRIVATE "${CMAKE_SOURCE_DIR}/Data/${res}")
     get_filename_component(resdir "${res}" DIRECTORY)
-    set_source_files_properties("${CMAKE_SOURCE_DIR}/Data/${res}" PROPERTIES
+    set_source_files_properties("${PROJECT_SOURCE_DIR}/Data/${res}" PROPERTIES
       MACOSX_PACKAGE_LOCATION "Resources/${resdir}")
-    source_group("Resources" FILES "${CMAKE_SOURCE_DIR}/Data/${res}")
+    source_group("Resources" FILES "${PROJECT_SOURCE_DIR}/Data/${res}")
   endforeach()
 
   include(DolphinInjectVersionInfo)
@@ -750,7 +762,7 @@ if(APPLE)
   if(MACOS_CODE_SIGNING)
     add_custom_command(TARGET dolphin-mpn
       POST_BUILD
-      COMMAND "${CMAKE_SOURCE_DIR}/Tools/mac-codesign.sh"
+      COMMAND "${PROJECT_SOURCE_DIR}/Tools/mac-codesign.sh"
       "-e" "${CMAKE_CURRENT_SOURCE_DIR}/DolphinEmu$<$<CONFIG:Debug>:Debug>.entitlements"
       "${MACOS_CODE_SIGNING_IDENTITY}"
       "$<TARGET_BUNDLE_DIR:dolphin-mpn>"

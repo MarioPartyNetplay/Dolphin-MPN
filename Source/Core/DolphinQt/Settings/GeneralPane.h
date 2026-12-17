@@ -5,6 +5,9 @@
 
 #include <QWidget>
 
+class ConfigBool;
+template <typename T>
+class ConfigChoiceMap;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -21,6 +24,11 @@ class QVBoxLayout;
 namespace Core
 {
 enum class State;
+}
+
+namespace DiscIO
+{
+enum class Region;
 }
 
 class GeneralPane final : public QWidget

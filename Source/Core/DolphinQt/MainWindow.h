@@ -257,7 +257,6 @@ private:
   bool m_exit_requested = false;
   bool m_fullscreen_requested = false;
   bool m_is_screensaver_inhibited = false;
-  u32 m_state_slot = 1;
   std::unique_ptr<BootParameters> m_pending_boot;
   GeckoDialog* m_gecko_dialog = nullptr;
   ControllersPane* m_controllers_window = nullptr;

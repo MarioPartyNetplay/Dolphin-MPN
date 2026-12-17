@@ -25,6 +25,11 @@
 #include "Core/DolphinAnalytics.h"
 #include "Core/System.h"
 
+#include "DolphinQt/Config/ConfigControls/ConfigBool.h"
+#include "DolphinQt/Config/ConfigControls/ConfigChoice.h"
+#include "DolphinQt/Config/ToolTipControls/ToolTipCheckBox.h"
+#include "DolphinQt/Config/ToolTipControls/ToolTipComboBox.h"
+#include "DolphinQt/Config/ToolTipControls/ToolTipPushButton.h"
 #include "DolphinQt/QtUtils/ModalMessageBox.h"
 #include "DolphinQt/QtUtils/NonDefaultQPushButton.h"
 #include "DolphinQt/QtUtils/SetWindowDecorations.h"
@@ -36,11 +41,6 @@
 #endif
 
 // Auto-update constants removed
-
-constexpr int FALLBACK_REGION_NTSCJ_INDEX = 0;
-constexpr int FALLBACK_REGION_NTSCU_INDEX = 1;
-constexpr int FALLBACK_REGION_PAL_INDEX = 2;
-constexpr int FALLBACK_REGION_NTSCK_INDEX = 3;
 
 GeneralPane::GeneralPane(QWidget* parent) : QWidget(parent)
 {
@@ -108,7 +108,6 @@ void GeneralPane::ConnectLayout()
 
   connect(m_combobox_fallback_region, &ToolTipComboBox::currentIndexChanged, this,
           &GeneralPane::OnSaveConfig);
-  connect(&Settings::Instance(), &Settings::FallbackRegionChanged, this, &GeneralPane::LoadConfig);
 
 }
 
@@ -145,7 +144,8 @@ void GeneralPane::CreateBasic()
   basic_group_layout->addWidget(m_checkbox_auto_disc_change);
 
 #ifdef USE_DISCORD_PRESENCE
-  m_checkbox_discord_presence = new ToolTipCheckBox(tr("Show Current Game on Discord"));
+  m_checkbox_discord_presence =
+      new ConfigBool(tr("Show Current Game on Discord"), Config::MAIN_USE_DISCORD_PRESENCE);
   basic_group_layout->addWidget(m_checkbox_discord_presence);
 #endif
 
@@ -154,9 +154,8 @@ void GeneralPane::CreateBasic()
   speed_limit_layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   basic_group_layout->addLayout(speed_limit_layout);
 
-  m_combobox_speedlimit = new ToolTipComboBox();
-
-  m_combobox_speedlimit->addItem(tr("Unlimited"));
+  std::vector<std::pair<QString, float>> speedlimit_choices{};
+  speedlimit_choices.emplace_back(tr("Unlimited"), 0.0f);
   for (int i = 10; i <= 200; i += 10)  // from 10% to 200%
   {
     QString str;
@@ -165,8 +164,12 @@ void GeneralPane::CreateBasic()
     else
       str = tr("%1% (Normal Speed)").arg(i);
 
-    m_combobox_speedlimit->addItem(str);
+    const float value = static_cast<float>(i) / 100.0f;
+    speedlimit_choices.emplace_back(str, value);
   }
+
+  m_combobox_speedlimit =
+      new ConfigChoiceMap<float>(speedlimit_choices, Config::MAIN_EMULATION_SPEED);
 
   speed_limit_layout->addRow(tr("&Speed Limit:"), m_combobox_speedlimit);
 }
@@ -183,7 +186,13 @@ void GeneralPane::CreateFallbackRegion()
   fallback_region_dropdown_layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   fallback_region_group_layout->addLayout(fallback_region_dropdown_layout);
 
-  m_combobox_fallback_region = new ToolTipComboBox();
+  std::vector<std::pair<QString, DiscIO::Region>> fallback_choices{
+      {tr("NTSC-J"), DiscIO::Region::NTSC_J},
+      {tr("NTSC-U"), DiscIO::Region::NTSC_U},
+      {tr("PAL"), DiscIO::Region::PAL},
+      {tr("NTSC-K"), DiscIO::Region::NTSC_K},
+  };
+  m_combobox_fallback_region = new ConfigChoiceMap(fallback_choices, Config::MAIN_FALLBACK_REGION);
   fallback_region_dropdown_layout->addRow(tr("Fallback Region:"), m_combobox_fallback_region);
 
   for (const QString& option : {tr("NTSC-J"), tr("NTSC-U"), tr("PAL"), tr("NTSC-K")})
@@ -299,31 +308,6 @@ void GeneralPane::LoadConfig()
 }
 
 // UpdateTrackFromIndex function removed
-
-static DiscIO::Region UpdateFallbackRegionFromIndex(int index)
-{
-  DiscIO::Region value = DiscIO::Region::Unknown;
-
-  switch (index)
-  {
-  case FALLBACK_REGION_NTSCJ_INDEX:
-    value = DiscIO::Region::NTSC_J;
-    break;
-  case FALLBACK_REGION_NTSCU_INDEX:
-    value = DiscIO::Region::NTSC_U;
-    break;
-  case FALLBACK_REGION_PAL_INDEX:
-    value = DiscIO::Region::PAL;
-    break;
-  case FALLBACK_REGION_NTSCK_INDEX:
-    value = DiscIO::Region::NTSC_K;
-    break;
-  default:
-    value = DiscIO::Region::NTSC_J;
-  }
-
-  return value;
-}
 
 void GeneralPane::OnSaveConfig()
 {

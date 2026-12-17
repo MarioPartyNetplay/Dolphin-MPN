@@ -20,6 +20,7 @@
 #include "Common/StringUtil.h"
 
 #include "Core/AchievementManager.h"
+#include "Core/Config/AchievementSettings.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/UISettings.h"
 #include "Core/Core.h"
@@ -90,14 +91,21 @@ InterfacePane::InterfacePane(QWidget* parent) : QWidget(parent)
 {
   CreateLayout();
   UpdateShowDebuggingCheckbox();
+  LoadUserStyle();
   ConnectLayout();
 
   connect(&Settings::Instance(), &Settings::EmulationStateChanged, this,
-          &InterfacePane::UpdateShowDebuggingCheckbox);
-  connect(&Settings::Instance(), &Settings::EmulationStateChanged, this,
           &InterfacePane::OnEmulationStateChanged);
+  connect(&Settings::Instance(), &Settings::HardcoreModeChanged, this,
+          &InterfacePane::OnHardcoreModeChanged);
 
   OnEmulationStateChanged(Core::GetState(Core::System::GetInstance()));
+
+  bool hardcore = false;
+#ifdef USE_RETRO_ACHIEVEMENTS
+  hardcore = Config::Get(Config::RA_ENABLED) && Config::Get(Config::RA_HARDCORE_ENABLED);
+#endif
+  OnHardcoreModeChanged(hardcore);
 }
 
 void InterfacePane::CreateLayout()
@@ -173,7 +181,8 @@ void InterfacePane::CreateUI()
   m_checkbox_use_covers =
       new ConfigBool(tr("Download Game Covers from GameTDB.com for Use in Grid Mode"),
                      Config::MAIN_USE_GAME_COVERS);
-  m_checkbox_show_debugging_ui = new ToolTipCheckBox(tr("Enable Debugging UI"));
+  m_checkbox_show_debugging_ui =
+      new ConfigBool(tr("Enable Debugging UI"), Config::MAIN_ENABLE_DEBUGGING);
   m_checkbox_focused_hotkeys =
       new ConfigBool(tr("Hotkeys Require Window Focus"), Config::MAIN_FOCUSED_HOTKEYS);
   m_checkbox_disable_screensaver =
@@ -245,8 +254,9 @@ void InterfacePane::ConnectLayout()
           &Settings::GameListRefreshRequested);
   connect(m_checkbox_use_covers, &QCheckBox::toggled, &Settings::Instance(),
           &Settings::MetadataRefreshRequested);
-  connect(m_checkbox_show_debugging_ui, &QCheckBox::toggled, &Settings::Instance(),
-          &Settings::SetDebugModeEnabled);
+  connect(m_checkbox_show_debugging_ui, &QCheckBox::toggled, &Settings::Instance(), [] {
+    emit Settings::Instance().DebugModeToggled(Config::Get(Config::MAIN_ENABLE_DEBUGGING));
+  });
   connect(m_combobox_theme, &QComboBox::currentIndexChanged, &Settings::Instance(),
           &Settings::ThemeChanged);
   connect(m_combobox_language, &QComboBox::currentIndexChanged, this,
@@ -287,6 +297,29 @@ void InterfacePane::UpdateShowDebuggingCheckbox()
   {
     m_checkbox_show_debugging_ui->SetDescription(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION));
   }
+void InterfacePane::LoadUserStyle()
+{
+  const Settings::StyleType style_type = Settings::Instance().GetStyleType();
+  const QString userstyle = Settings::Instance().GetUserStyleName();
+  const int index = style_type == Settings::StyleType::User ?
+                        m_combobox_userstyle->findData(userstyle) :
+                        m_combobox_userstyle->findData(static_cast<int>(style_type));
+
+  if (index > 0)
+    SignalBlocking(m_combobox_userstyle)->setCurrentIndex(index);
+}
+
+void InterfacePane::OnUserStyleChanged()
+{
+  const auto selected_style = m_combobox_userstyle->currentData();
+  bool is_builtin_type = false;
+  const int style_type_int = selected_style.toInt(&is_builtin_type);
+  Settings::Instance().SetStyleType(is_builtin_type ?
+                                        static_cast<Settings::StyleType>(style_type_int) :
+                                        Settings::StyleType::User);
+  if (!is_builtin_type)
+    Settings::Instance().SetUserStyleName(selected_style.toString());
+  Settings::Instance().ApplyStyle();
 }
 
 void InterfacePane::OnLanguageChanged()
@@ -300,6 +333,28 @@ void InterfacePane::OnEmulationStateChanged(Core::State state)
 {
   const bool uninitialized = state == Core::State::Uninitialized;
   m_checkbox_time_tracking->setEnabled(uninitialized);
+}
+
+void InterfacePane::OnHardcoreModeChanged(bool enabled)
+{
+  static constexpr char TR_SHOW_DEBUGGING_UI_DESCRIPTION[] = QT_TR_NOOP(
+      "Shows Dolphin's debugging user interface. This lets you view and modify a game's code and "
+      "memory contents, set debugging breakpoints, examine network requests, and more."
+      "<br><br><dolphin_emphasis>If unsure, leave this unchecked.</dolphin_emphasis>");
+  static constexpr char TR_DISABLED_HARDCORE_MODE[] = QT_TR_NOOP(
+      "<br><br><dolphin_emphasis>Disabled in RetroAchievements Hardcore Mode.</dolphin_emphasis>");
+
+  if (enabled)
+  {
+    m_checkbox_show_debugging_ui->SetDescription(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION) +
+                                                 tr(TR_DISABLED_HARDCORE_MODE));
+  }
+  else
+  {
+    m_checkbox_show_debugging_ui->SetDescription(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION));
+  }
+
+  m_checkbox_show_debugging_ui->setEnabled(!enabled);
 }
 
 void InterfacePane::AddDescriptions()
