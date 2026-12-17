@@ -11,7 +11,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
-          fetch-depth: 0
 
       - name: Free disk space
         run: |
@@ -573,7 +572,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
-          fetch-depth: 0
 
       - name: Cache ccache
         uses: actions/cache@v6

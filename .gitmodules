@@ -142,3 +142,6 @@
 	url = https://github.com/libsdl-org/SDL.git
 	shallow = true
 	branch = release-3.4.0
+[submodule "Externals/cubeb/cubeb"]
+	path = Externals/cubeb/cubeb
+	url = https://github.com/mozilla/cubeb.git
