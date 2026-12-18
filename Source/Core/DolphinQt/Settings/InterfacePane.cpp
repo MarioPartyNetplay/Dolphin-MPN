@@ -297,6 +297,8 @@ void InterfacePane::UpdateShowDebuggingCheckbox()
   {
     m_checkbox_show_debugging_ui->SetDescription(tr(TR_SHOW_DEBUGGING_UI_DESCRIPTION));
   }
+}
+
 void InterfacePane::LoadUserStyle()
 {
   const Settings::StyleType style_type = Settings::Instance().GetStyleType();
