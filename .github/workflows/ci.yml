@@ -490,6 +490,13 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 0
+    - name: Checkout mGBA sources
+      uses: actions/checkout@v7
+      with:
+        repository: mgba-emu/mgba
+        ref: 0b40863f64d0940f333fa1c638e75f86f8a26a33
+        path: Externals/mGBA/mgba
+        fetch-depth: 0
     - name: Cache MSBuild artifacts
       uses: actions/cache@v6
       with:
