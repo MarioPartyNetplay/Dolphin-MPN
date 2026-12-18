@@ -14,6 +14,9 @@ namespace DiscIO
 class WiiBanner
 {
 public:
+  constexpr u32 BANNER_WIDTH = 192;
+  constexpr u32 BANNER_HEIGHT = 64;
+
   WiiBanner(u64 title_id);
   WiiBanner(const Volume& volume, Partition partition);
 
