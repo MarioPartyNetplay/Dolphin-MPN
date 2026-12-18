@@ -491,6 +491,11 @@ jobs:
        rustc --version
        cargo --version
        find .FetchContent/cubeb -name 'libcubeb_coreaudio.a' -print
+    - name: Add Git to PATH
+      shell: pwsh
+      run: |
+        $git = (Get-Command git.exe).Source
+        $gitDir = Split-Path $git
     - name: Build Dolphin (x86_64)
       working-directory: build
       run: |

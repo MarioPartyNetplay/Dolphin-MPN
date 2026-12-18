@@ -11,40 +11,17 @@ var cmd_tag                 = " describe --tag --exact-match";
 
 function GetGitExe()
 {
-	try
-	{
-		gitexe = wshShell.RegRead("HKCU\\Software\\GitExtensions\\gitcommand");
-		wshShell.Exec(gitexe);
-		return gitexe;
-	}
-	catch (e)
-	{}
+    var gitexe = wshShell.ExpandEnvironmentStrings("%ProgramFiles%") + "\\Git\\cmd\\git.exe";
 
-	for (var gitexe in {"git.cmd":1, "git":1, "git.bat":1})
-	{
-		try
-		{
-			wshShell.Exec(gitexe);
-			return gitexe;
-		}
-		catch (e)
-		{}
-	}
+    if (oFS.FileExists(gitexe))
+        return '"' + gitexe + '"';
 
-	// last try - msysgit not in path (vs2015 default)
-	msyspath = "\\Git\\cmd\\git.exe";
-	gitexe = wshShell.ExpandEnvironmentStrings("%PROGRAMFILES(x86)%") + msyspath;
-	if (oFS.FileExists(gitexe)) {
-		return gitexe;
-	}
-	gitexe = wshShell.ExpandEnvironmentStrings("%PROGRAMFILES%") + msyspath;
-	if (oFS.FileExists(gitexe)) {
-		return gitexe;
-	}
+    gitexe = wshShell.ExpandEnvironmentStrings("%ProgramFiles(x86)%") + "\\Git\\cmd\\git.exe";
 
-	WScript.Echo("Cannot find git or git.cmd, check your PATH:\n" +
-		wshShell.ExpandEnvironmentStrings("%PATH%"));
-	WScript.Quit(1);
+    if (oFS.FileExists(gitexe))
+        return '"' + gitexe + '"';
+
+    return "git";
 }
 
 function GetFirstStdOutLine(cmd)
