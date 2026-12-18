@@ -666,7 +666,6 @@ if(GETTEXT_MSGFMT_EXECUTABLE)
     else()
       set(mo_dir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Languages/${lang}")
     endif()
-    set(mo ${mo_dir}/dolphin-mpn .mo)
 
     target_sources(dolphin-mpn PRIVATE ${mo})
     source_group("Localization\\\\Generated" FILES ${mo})
