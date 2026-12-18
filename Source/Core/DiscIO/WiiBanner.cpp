@@ -33,7 +33,7 @@ constexpr u32 ICON_SIZE = ICON_WIDTH * ICON_HEIGHT * 2;
 
 WiiBanner::WiiBanner(u64 title_id)
 {
-  m_path = (Common::GetTitleDataPath(title_id, Common::FROM_CONFIGURED_ROOT) + "/opening.bnr");
+  m_path = Common::GetTitleDataPath(title_id, Common::FromWhichRoot::Configured) + "/opening.bnr";
   ExtractARC(m_path);
 }
 
