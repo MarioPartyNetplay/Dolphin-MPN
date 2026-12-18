@@ -46,14 +46,6 @@ bool CopyImageRegion(const ImagePixelData& src, ImagePixelData& dst, const Rect&
     return false;
   }
 
-  if (src_region.left + src_region.GetWidth() > src.width ||
-      src_region.top + src_region.GetHeight() > src.height ||
-      dst_region.left + dst_region.GetWidth() > dst.width ||
-      dst_region.top + dst_region.GetHeight() > dst.height)
-  {
-    return;
-  }
-
   for (u32 x = 0; x < dst_region.GetWidth(); x++)
   {
     for (u32 y = 0; y < dst_region.GetHeight(); y++)
