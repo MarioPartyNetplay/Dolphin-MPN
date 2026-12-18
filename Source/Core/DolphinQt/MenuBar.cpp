@@ -382,7 +382,7 @@ void MenuBar::AddToolsMenu()
 void MenuBar::AddEmulationMenu()
 {
   QMenu* emu_menu = addMenu(tr("&Emulation"));
-  m_play_action = emu_menu->addAction(tr("&Local Play"), this, &MenuBar::Play);
+  m_play_action = emu_menu->addAction(tr("&sPlay"), this, &MenuBar::Play);
   m_pause_action = emu_menu->addAction(tr("&Pause"), this, &MenuBar::Pause);
   m_stop_action = emu_menu->addAction(tr("&Stop"), this, &MenuBar::Stop);
   m_reset_action = emu_menu->addAction(tr("&Reset"), this, &MenuBar::Reset);
@@ -655,30 +655,33 @@ void MenuBar::AddHelpMenu()
 {
   QMenu* help_menu = addMenu(tr("&Help"));
 
-  QAction* website = help_menu->addAction(tr("&Dolphin Website"));
+  QAction* website = help_menu->addAction(tr("&Website"));
   connect(website, &QAction::triggered, this,
-          []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://dolphin-emu.org/"))); });
-  help_menu->addSeparator();
-  QAction* discord = help_menu->addAction(tr("&MPN Discord"));
-  connect(discord, &QAction::triggered, this,
-          []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://discord.gg/marioparty/"))); });
-  QAction* github = help_menu->addAction(tr("&GitHub Repository"));
-  connect(github, &QAction::triggered, this, []() {
-    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/MarioPartyNetplay/Dolphin-MPN")));
+          [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://dolphin-emu.org/"))); });
+  QAction* documentation = help_menu->addAction(tr("Online &Documentation"));
+  connect(documentation, &QAction::triggered, this, [] {
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://dolphin-emu.org/docs/guides")));
   });
-  QAction* documentation = help_menu->addAction(tr("&How-to Netplay"));
-  connect(documentation, &QAction::triggered, this, []() {
+  QAction* github = help_menu->addAction(tr("&GitHub Repository"));
+  connect(github, &QAction::triggered, this, [] {
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/dolphin-emu/dolphin")));
+  });
+  QAction* bugtracker = help_menu->addAction(tr("&Bug Tracker"));
+  connect(bugtracker, &QAction::triggered, this, [] {
     QDesktopServices::openUrl(
-        QUrl(QStringLiteral("https://rentry.org/mario-party-netplay-gcn-wii")));
+        QUrl(QStringLiteral("https://bugs.dolphin-emu.org/projects/emulator")));
   });
 
+  if (AutoUpdateChecker::SystemSupportsAutoUpdates())
+  {
+    help_menu->addSeparator();
+
+    help_menu->addAction(tr("&Check for Updates..."), this, &MenuBar::InstallUpdateManually);
+  }
 
 #ifndef __APPLE__
   help_menu->addSeparator();
 #endif
-
-  QAction* updaterCheck = help_menu->addAction(tr("Check For &Updates"));
-  connect(updaterCheck, &QAction::triggered, this, &MenuBar::ShowUpdateDialog);
 
   help_menu->addAction(tr("&About"), this, &MenuBar::ShowAboutDialog);
 }
