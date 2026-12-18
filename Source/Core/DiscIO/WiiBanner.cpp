@@ -106,7 +106,7 @@ void WiiBanner::ExtractIconBin(std::string path)
 
     const std::string outdir = File::CreateTempDir();
 
-    const auto callback = [=](const std::string& filename, const std::vector<u8>& outbytes)
+    const auto callback = [=](const std::string& filename, std::span<const u8>& outbytes)
     {
       const std::string outpath = (outdir + filename);
       File::CreateFullPath(outpath);
