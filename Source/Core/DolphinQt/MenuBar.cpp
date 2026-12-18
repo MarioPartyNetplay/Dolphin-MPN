@@ -3,6 +3,7 @@
 
 #include "DolphinQt/MenuBar.h"
 
+#include <cinttypes>
 #include <future>
 
 #include <QAction>
@@ -1377,23 +1378,6 @@ void MenuBar::CheckNAND()
                                            "software may behave incorrectly or not allow saving."))
                                    .arg(user_cluster_message)
                                    .arg(system_cluster_message));
-      title_listings += StringFromFormat("%016" PRIx64, title_id);
-
-      const std::string database_name = title_db.GetChannelName(title_id, language);
-      if (!database_name.empty())
-      {
-        title_listings += " - " + database_name;
-      }
-      else
-      {
-        DiscIO::WiiBanner banner(title_id);
-        if (banner.IsValid())
-        {
-          title_listings += " - " + banner.GetName();
-        }
-      }
-
-      title_listings += "\n";
     }
     else
     {
