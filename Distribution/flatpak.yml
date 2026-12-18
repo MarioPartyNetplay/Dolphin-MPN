@@ -63,6 +63,9 @@ modules:
 
   - name: dolphin-mpn
     buildsystem: cmake-ninja
+    build-options:
+      build-args:
+        - --share=network
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DENABLE_ALSA=OFF
