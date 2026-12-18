@@ -10,6 +10,7 @@ option(BUILD_RUST_LIBS "Build rust backends" OFF)
 option(BUNDLE_SPEEX "Bundle the speex library" ON)
 option(LAZY_LOAD_LIBS "Lazily load shared libraries" ON)
 option(USE_SANITIZERS "Use sanitizers" ON)
+set(USE_SANITIZERS OFF)
 
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING
@@ -83,13 +84,10 @@ set(USE_AAUDIO OFF CACHE INTERNAL "Force-disable AAudio (Requires Android >= 8.0
 set(CMAKE_DISABLE_FIND_PACKAGE_Doxygen ON)
 set(BUILD_TESTS OFF)
 set(BUILD_TOOLS OFF)
-set(USE_SANITIZERS OFF)
 
 find_program(CARGO_BIN cargo)
 if(CARGO_BIN)
 	set(BUILD_RUST_LIBS ON)
 endif()
-
-FetchContent_MakeAvailable(cubeb)
 
 add_library(cubeb::cubeb ALIAS cubeb)
