@@ -719,10 +719,7 @@ dolphin_find_optional_system_library_pkgconfig(lz4 liblz4>=1.8 LZ4::LZ4 External
 # Force SPNG to use bundled version to avoid linking issues
 dolphin_add_bundled_library(SPNG Externals/libspng)
 
-# libspng CMakeLists.txt already creates the spng::spng alias target
 add_subdirectory(Externals/FastLZ)
-
-add_subdirectory(Externals/libspng)
 
 # There is no system FreeSurround library.
 dolphin_add_bundled_library(FreeSurround Externals/FreeSurround)
@@ -740,6 +737,7 @@ if (APPLE OR WIN32)
 endif()
 
 if(ENABLE_CUBEB)
+  set(USE_SANITIZERS OFF CACHE BOOL "" FORCE)
   dolphin_find_optional_system_library(CUBEB Externals/cubeb)
   add_definitions(-DHAVE_CUBEB)
 endif()
