@@ -174,7 +174,7 @@ void GeneralPane::CreateBasic()
   speed_limit_layout->addRow(tr("&Speed Limit:"), m_combobox_speedlimit);
 }
 
-void GeneralPane::CreateFallbackRegion()
+/*void GeneralPane::CreateFallbackRegion()
 {
   auto* fallback_region_group = new QGroupBox(tr("Fallback Region"));
   auto* fallback_region_group_layout = new QVBoxLayout;
@@ -203,7 +203,7 @@ void GeneralPane::CreateFallbackRegion()
                     "automatically."));
   fallback_region_description->setWordWrap(true);
   fallback_region_group_layout->addWidget(fallback_region_description);
-}
+}*/
 
 /*void GeneralPane::CreateAutoUpdate()
 {
@@ -277,7 +277,6 @@ void GeneralPane::LoadConfig()
 {
   const QSignalBlocker blocker(this);
 
-
   SignalBlocking(m_checkbox_dualcore)->setChecked(Config::Get(Config::MAIN_CPU_THREAD));
   SignalBlocking(m_checkbox_cheats)->setChecked(Settings::Instance().GetCheatsEnabled());
   SignalBlocking(m_combobox_codehandler)->setCurrentIndex(Config::Get(Config::MAIN_CODE_HANDLER));
@@ -290,21 +289,10 @@ void GeneralPane::LoadConfig()
   SignalBlocking(m_checkbox_discord_presence)
       ->setChecked(Config::Get(Config::MAIN_USE_DISCORD_PRESENCE));
 #endif
-  int selection = qRound(Config::Get(Config::MAIN_EMULATION_SPEED) * 10);
+
+  const int selection = qRound(Config::Get(Config::MAIN_EMULATION_SPEED) * 10);
   if (selection < m_combobox_speedlimit->count())
     SignalBlocking(m_combobox_speedlimit)->setCurrentIndex(selection);
-
-  const auto fallback = Settings::Instance().GetFallbackRegion();
-  if (fallback == DiscIO::Region::NTSC_J)
-    SignalBlocking(m_combobox_fallback_region)->setCurrentIndex(FALLBACK_REGION_NTSCJ_INDEX);
-  else if (fallback == DiscIO::Region::NTSC_U)
-    SignalBlocking(m_combobox_fallback_region)->setCurrentIndex(FALLBACK_REGION_NTSCU_INDEX);
-  else if (fallback == DiscIO::Region::PAL)
-    SignalBlocking(m_combobox_fallback_region)->setCurrentIndex(FALLBACK_REGION_PAL_INDEX);
-  else if (fallback == DiscIO::Region::NTSC_K)
-    SignalBlocking(m_combobox_fallback_region)->setCurrentIndex(FALLBACK_REGION_NTSCK_INDEX);
-  else
-    SignalBlocking(m_combobox_fallback_region)->setCurrentIndex(FALLBACK_REGION_NTSCJ_INDEX);
 }
 
 // UpdateTrackFromIndex function removed
@@ -314,7 +302,7 @@ void GeneralPane::OnSaveConfig()
   Config::ConfigChangeCallbackGuard config_guard;
 
 #ifdef USE_DISCORD_PRESENCE
-  Discord::SetDiscordPresenceEnabled(m_checkbox_discord_presence->isChecked());
+  Discord::SetDiscordPresence(m_checkbox_discord_presence->isChecked());
 #endif
 
   Config::SetBaseOrCurrent(Config::MAIN_CPU_THREAD, m_checkbox_dualcore->isChecked());
