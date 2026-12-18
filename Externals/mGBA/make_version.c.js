@@ -1,7 +1,7 @@
 var wshShell		= new ActiveXObject("WScript.Shell")
 var oFS				= new ActiveXObject("Scripting.FileSystemObject");
 
-wshShell.CurrentDirectory = oFS.GetParentFolderName(WScript.ScriptFullName);
+wshShell.CurrentDirectory   += "\\mgba";
 var outfile                 = "../version.c";
 var cmd_commit              = " describe --always --abbrev=40 --dirty";
 var cmd_commit_short        = " describe --always --dirty";

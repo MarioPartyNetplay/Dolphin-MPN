@@ -1,16 +1,14 @@
-dolphin_fetchcontent_declare(
-  mgba
-  GIT_REPOSITORY https://github.com/mgba-emu/mgba.git
-  # Note: GIT_SHALLOW would fail because this isn't a tag.
-  GIT_TAG 0b40863f64d0940f333fa1c638e75f86f8a26a33
-)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../mGBA/mgba/CMakeLists.txt")
+  message(FATAL_ERROR "mGBA submodule missing. Run git submodule update --init --recursive")
+endif()
 
 set(LIBMGBA_ONLY ON)
 set(USE_LZMA ON)
 
-FetchContent_MakeAvailable(mgba)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../mGBA/mgba"
+                 "${CMAKE_CURRENT_BINARY_DIR}/mgba")
 
-# Use `crc32` function from zlib rather than a handrolled one.
+# Use crc32 function from zlib rather than a handrolled one.
 target_compile_definitions(mgba PRIVATE HAVE_CRC32)
 target_link_libraries(mgba ZLIB::ZLIB)
 
@@ -21,7 +19,7 @@ if(ANDROID)
   # We use VFileFromFD API with OpenAndroidContent.
   target_compile_definitions(mgba INTERFACE ENABLE_VFS_FD)
   # Missing function.
-  target_compile_definitions(mgba PRIVATE -Dfutimes=futimens)
+  target_compile_definitions(mgba PRIVATE futimes=futimens)
 endif()
 
 add_library(mGBA::mgba ALIAS mgba)
