@@ -299,6 +299,10 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 0
+    - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
     - name: Install Packages
       run: |
         brew install gnu-sed
@@ -334,6 +338,16 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-ccache-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp') }}-
           ${{ runner.os }}-ccache-
+    - name: Cache Rust
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          ~/.cargo/bin
+        key: macos-rust-x86_64-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          macos-rust-x86_64-
     - name: Verify Dependencies Architecture
       if: steps.cache-deps.outputs.cache-hit == 'true'
       id: verify-deps
@@ -437,7 +451,11 @@ jobs:
         )
 
         cmake "${COMMON_ARGS[@]}" -B build .
-
+    - name: Verify Cubeb Rust
+      run: |
+       rustc --version
+       cargo --version
+       find .FetchContent/cubeb -name 'libcubeb_coreaudio.a' -print
     - name: Build Dolphin (x86_64)
       working-directory: build
       run: |
