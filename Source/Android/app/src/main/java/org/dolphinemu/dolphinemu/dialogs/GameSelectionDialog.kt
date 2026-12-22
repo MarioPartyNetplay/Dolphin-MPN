@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.adapters.GameListAdapter
 import org.dolphinemu.dolphinemu.model.GameFile
+import org.dolphinemu.dolphinemu.services.GameFileCacheManager
 
 /**
  * Dialog for selecting a game to host in NetPlay
@@ -134,7 +135,7 @@ class GameSelectionDialog : DialogFragment() {
         // For now, just filter the current list
         val currentGames = gameAdapter.getCurrentGames()
         val filteredGames = currentGames.filter { game ->
-            game.getTitle().contains(query, ignoreCase = true) ||
+            game.getTitle(GameFileCacheManager.getTitleDatabase()).contains(query, ignoreCase = true) ||
             game.getGameId().contains(query, ignoreCase = true)
         }
         gameAdapter.updateGames(filteredGames)

@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.model.GameFile
+import org.dolphinemu.dolphinemu.services.GameFileCacheManager
 
 /**
  * Game list adapter for game selection dialogs
@@ -44,7 +45,7 @@ class GameListAdapter(
         private val selectionIndicator: View = itemView.findViewById(R.id.indicator_selection)
         
         fun bind(game: GameFile) {
-            gameNameText.text = game.getTitle()
+            gameNameText.text = game.getTitle(GameFileCacheManager.getTitleDatabase())
             gameIdText.text = game.getGameId()
             platformText.text = when (game.getPlatform()) {
                 0 -> "GameCube"

@@ -129,10 +129,31 @@ void WiiBanner::DecompressLZ77(std::string path)
   std::vector<unsigned char> outbytes;
 
   file.Seek(20, File::SeekOrigin::Begin);
-  file.ReadBytes(&bytes, (file.GetSize() - 20));
-
-  if (!(fastlz_decompress(bytes.data(), bytes.size(), &outbytes, (bytes.size()*4))))
+  const u64 file_size = file.GetSize();
+  if (file_size <= 20)
+  {
     m_valid = false;
+    return;
+  }
+
+  bytes.resize(static_cast<size_t>(file_size - 20));
+  file.ReadBytes(bytes.data(), bytes.size());
+
+  const int input_size = static_cast<int>(bytes.size());
+  const int max_output_size = input_size * 4;
+  outbytes.resize(static_cast<size_t>(max_output_size));
+
+  const int output_size =
+      fastlz_decompress(bytes.data(), input_size, outbytes.data(), max_output_size);
+  if (output_size <= 0)
+  {
+    m_valid = false;
+    outbytes.clear();
+  }
+  else
+  {
+    outbytes.resize(static_cast<size_t>(output_size));
+  }
 
   const std::string outpath = (File::CreateTempDir() + "lz77tmp.bin");
   File::IOFile outfile(outpath, "wb");

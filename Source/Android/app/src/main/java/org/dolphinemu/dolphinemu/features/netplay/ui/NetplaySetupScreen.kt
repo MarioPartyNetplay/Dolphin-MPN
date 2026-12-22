@@ -4,6 +4,11 @@
 
 package org.dolphinemu.dolphinemu.features.netplay.ui
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -54,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -127,6 +133,7 @@ fun NetplaySetupScreen(
                 when (connectionRole) {
                     ConnectionRole.Host -> onHostClicked()
                     ConnectionRole.Connect -> onConnectClicked()
+                    ConnectionRole.Browser -> Unit
                 }
             }
         } else {
@@ -145,25 +152,35 @@ fun NetplaySetupScreen(
         },
         floatingActionButton = {
             if (connectionRole != ConnectionRole.Browser) {
-            ExtendedFloatingActionButton(
-                onClick = when (connectionRole) {
-                    ConnectionRole.Host -> onHostClicked
-                    ConnectionRole.Connect -> onConnectClicked
-                    ConnectionRole.Browser -> onConnectClicked
-                },
-            ) {
-                if (connecting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(connectionRole.loadingLabelId))
-                } else {
-                    Text(stringResource(connectionRole.labelId))
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        if (
+                            localNetworkPermissionState != null &&
+                            !localNetworkPermissionState.status.isGranted &&
+                            !localNetworkPermissionState.status.shouldShowRationale
+                        ) {
+                            localNetworkPermissionState.launchPermissionRequest()
+                        } else {
+                            when (connectionRole) {
+                                ConnectionRole.Host -> onHostClicked()
+                                ConnectionRole.Connect -> onConnectClicked()
+                                ConnectionRole.Browser -> Unit
+                            }
+                        }
+                    },
+                ) {
+                    if (connecting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(connectionRole.loadingLabelId))
+                    } else {
+                        Text(stringResource(connectionRole.labelId))
+                    }
                 }
-            }
             }
         }
     ) { innerPadding ->
@@ -470,6 +487,22 @@ private fun HostMenu(
                 )
             }
         }
+
+        MenuSpacer()
+    }
+
+    OutlinedButton(
+        onClick = { onShowInBrowserChanged(!showInBrowser) },
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = Modifier.height(64.dp),
+    ) {
+        Text(text = stringResource(R.string.netplay_show_in_browser))
+        Spacer(modifier = Modifier.width(12.dp))
+        Checkbox(
+            checked = showInBrowser,
+            onCheckedChange = null,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -551,20 +584,6 @@ private fun LocalNetworkPermissionInfo(
                 }
             }
         }
-    }
-
-    OutlinedButton(
-        onClick = { onShowInBrowserChanged(!showInBrowser) },
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = Modifier.height(64.dp),
-    ) {
-        Text(text = stringResource(R.string.netplay_show_in_browser))
-        Spacer(modifier = Modifier.width(12.dp))
-        Checkbox(
-            checked = showInBrowser,
-            onCheckedChange = null,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }
 
