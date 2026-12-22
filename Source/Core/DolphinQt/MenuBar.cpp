@@ -64,9 +64,7 @@
 #endif
 #include "DolphinQt/QtUtils/SignalBlocking.h"
 #include "DolphinQt/Settings.h"
-#include "DolphinQt/Updater.h"
 
-#include "UICommon/AutoUpdate.h"
 #include "UICommon/GameFile.h"
 #include <qprocess.h>
 
@@ -652,6 +650,11 @@ void MenuBar::AddOptionsMenu()
   m_change_font = options_menu->addAction(tr("&Font..."), this, &MenuBar::ChangeDebugFont);
 }
 
+void MenuBar::InstallUpdateManually()
+{
+  emit ShowUpdateDialog();
+}
+
 void MenuBar::AddHelpMenu()
 {
   QMenu* help_menu = addMenu(tr("&Help"));
@@ -673,12 +676,8 @@ void MenuBar::AddHelpMenu()
         QUrl(QStringLiteral("https://bugs.dolphin-emu.org/projects/emulator")));
   });
 
-  if (AutoUpdateChecker::SystemSupportsAutoUpdates())
-  {
-    help_menu->addSeparator();
-
-    help_menu->addAction(tr("&Check for Updates..."), this, &MenuBar::InstallUpdateManually);
-  }
+  help_menu->addSeparator();
+  help_menu->addAction(tr("&Check for Updates..."), this, &MenuBar::InstallUpdateManually);
 
 #ifndef __APPLE__
   help_menu->addSeparator();

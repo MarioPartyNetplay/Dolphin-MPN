@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ExternalsDir)FastLZ;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(ExternalsDir)FastLZ\FastLZ.vcxproj">
+      <Project>{f4a57c1a-6e2b-4d90-8c31-9b7e2a5d4f10}</Project>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
