@@ -9,11 +9,7 @@ set(BUILD_TESTS OFF)
 set(BUILD_TOOLS OFF)
 set(USE_SANITIZERS OFF)
 set(BUNDLE_SPEEX ON)
-
-find_program(CARGO_BIN cargo)
-if(CARGO_BIN)
-  set(BUILD_RUST_LIBS ON)
-endif()
+set(BUILD_RUST_LIBS OFF)
 
 add_subdirectory(cubeb "${CMAKE_CURRENT_BINARY_DIR}/cubeb" EXCLUDE_FROM_ALL)
 
