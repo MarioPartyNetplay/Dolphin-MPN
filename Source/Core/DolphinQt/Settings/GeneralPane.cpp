@@ -237,7 +237,9 @@ void GeneralPane::OnSaveConfig()
   Config::ConfigChangeCallbackGuard config_guard;
 
 #ifdef USE_DISCORD_PRESENCE
-  Discord::SetDiscordPresence(m_checkbox_discord_presence->isChecked());
+  Config::SetBaseOrCurrent(Config::MAIN_USE_DISCORD_PRESENCE,
+                           m_checkbox_discord_presence->isChecked());
+  Discord::SetDiscordPresence();
 #endif
 
   Config::SetBaseOrCurrent(Config::MAIN_CPU_THREAD, m_checkbox_dualcore->isChecked());

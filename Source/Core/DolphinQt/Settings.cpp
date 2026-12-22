@@ -26,7 +26,6 @@
 #include "Common/Contains.h"
 #include "Common/FileUtil.h"
 
-#include "Core/AchievementManager.h"
 #include "Core/Config/GraphicsSettings.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/ConfigManager.h"
@@ -718,22 +717,6 @@ void Settings::SetCheatsEnabled(bool enabled)
     Config::SetBaseOrCurrent(Config::MAIN_ENABLE_CHEATS, enabled);
     emit EnableCheatsChanged(enabled);
   }
-}
-
-void Settings::SetDebugModeEnabled(bool enabled)
-{
-  if (AchievementManager::GetInstance().IsHardcoreModeActive())
-    enabled = false;
-  if (IsDebugModeEnabled() != enabled)
-  {
-    Config::SetBaseOrCurrent(Config::MAIN_ENABLE_DEBUGGING, enabled);
-    emit DebugModeToggled(enabled);
-  }
-}
-
-bool Settings::IsDebugModeEnabled() const
-{
-  return Config::Get(Config::MAIN_ENABLE_DEBUGGING);
 }
 
 void Settings::SetRegistersVisible(bool enabled)

@@ -276,7 +276,7 @@ void InterfacePane::ConnectLayout()
 void InterfacePane::UpdateShowDebuggingCheckbox()
 {
   SignalBlocking(m_checkbox_show_debugging_ui)
-      ->setChecked(Settings::Instance().IsDebugModeEnabled());
+      ->setChecked(Config::Get(Config::MAIN_ENABLE_DEBUGGING));
 
   static constexpr char TR_SHOW_DEBUGGING_UI_DESCRIPTION[] = QT_TR_NOOP(
       "Shows Dolphin's debugging user interface. This lets you view and modify a game's code and "
