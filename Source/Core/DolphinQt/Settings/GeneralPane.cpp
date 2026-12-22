@@ -61,7 +61,6 @@ void GeneralPane::CreateLayout()
   m_main_layout = new QVBoxLayout;
   // Create layout here
   CreateBasic();
-  CreateFallbackRegion();
 
   CreateCheats();
   m_main_layout->addStretch(1);
@@ -84,7 +83,6 @@ void GeneralPane::OnEmulationStateChanged(Core::State state)
 #ifdef USE_DISCORD_PRESENCE
   m_checkbox_discord_presence->setEnabled(!running);
 #endif
-  m_combobox_fallback_region->setEnabled(!running);
 
   UpdateDescriptionsUsingHardcoreStatus();
 }
@@ -105,10 +103,6 @@ void GeneralPane::ConnectLayout()
     Config::SetBaseOrCurrent(Config::MAIN_EMULATION_SPEED,
                              m_combobox_speedlimit->currentIndex() * 0.1f);
   });
-
-  connect(m_combobox_fallback_region, &ToolTipComboBox::currentIndexChanged, this,
-          &GeneralPane::OnSaveConfig);
-
 }
 
 void GeneralPane::CreateBasic()
@@ -173,65 +167,6 @@ void GeneralPane::CreateBasic()
 
   speed_limit_layout->addRow(tr("&Speed Limit:"), m_combobox_speedlimit);
 }
-
-/*void GeneralPane::CreateFallbackRegion()
-{
-  auto* fallback_region_group = new QGroupBox(tr("Fallback Region"));
-  auto* fallback_region_group_layout = new QVBoxLayout;
-  fallback_region_group->setLayout(fallback_region_group_layout);
-  m_main_layout->addWidget(fallback_region_group);
-
-  auto* fallback_region_dropdown_layout = new QFormLayout;
-  fallback_region_dropdown_layout->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
-  fallback_region_dropdown_layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  fallback_region_group_layout->addLayout(fallback_region_dropdown_layout);
-
-  std::vector<std::pair<QString, DiscIO::Region>> fallback_choices{
-      {tr("NTSC-J"), DiscIO::Region::NTSC_J},
-      {tr("NTSC-U"), DiscIO::Region::NTSC_U},
-      {tr("PAL"), DiscIO::Region::PAL},
-      {tr("NTSC-K"), DiscIO::Region::NTSC_K},
-  };
-  m_combobox_fallback_region = new ConfigChoiceMap(fallback_choices, Config::MAIN_FALLBACK_REGION);
-  fallback_region_dropdown_layout->addRow(tr("Fallback Region:"), m_combobox_fallback_region);
-
-  for (const QString& option : {tr("NTSC-J"), tr("NTSC-U"), tr("PAL"), tr("NTSC-K")})
-    m_combobox_fallback_region->addItem(option);
-
-  auto* fallback_region_description =
-      new QLabel(tr("Dolphin will use this for titles whose region cannot be determined "
-                    "automatically."));
-  fallback_region_description->setWordWrap(true);
-  fallback_region_group_layout->addWidget(fallback_region_description);
-}*/
-
-/*void GeneralPane::CreateAutoUpdate()
-{
-  if (!AutoUpdateChecker::SystemSupportsAutoUpdates())
-    return;
-
-  auto* auto_update_group = new QGroupBox(tr("Auto Update"));
-  auto* auto_update_group_layout = new QVBoxLayout;
-  auto_update_group->setLayout(auto_update_group_layout);
-  m_main_layout->addWidget(auto_update_group);
-
-  auto* auto_update_dropdown_layout = new QFormLayout;
-  auto_update_dropdown_layout->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
-  auto_update_dropdown_layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  auto_update_group_layout->addLayout(auto_update_dropdown_layout);
-
-  m_combobox_update_track = new ToolTipComboBox();
-
-  m_combobox_update_track->addItem(tr("Don't Auto-Update"));
-  m_combobox_update_track->addItem(tr("Release Updates"));
-  m_combobox_update_track->addItem(tr("Development Updates"));
-
-  auto_update_dropdown_layout->addRow(tr("Auto Update:"), m_combobox_update_track);
-
-  connect(m_combobox_update_track, QOverload<int>::of(&ToolTipComboBox::currentIndexChanged), this,
-          &GeneralPane::OnSaveConfig);
-}*/
-
 
 void GeneralPane::CreateCheats()
 {
@@ -311,8 +246,6 @@ void GeneralPane::OnSaveConfig()
                            m_checkbox_override_region_settings->isChecked());
   Config::SetBase(Config::MAIN_AUTO_DISC_CHANGE, m_checkbox_auto_disc_change->isChecked());
   Config::SetBaseOrCurrent(Config::MAIN_ENABLE_CHEATS, m_checkbox_cheats->isChecked());
-  Settings::Instance().SetFallbackRegion(
-      UpdateFallbackRegionFromIndex(m_combobox_fallback_region->currentIndex()));
 }
 
 
@@ -352,11 +285,6 @@ void GeneralPane::OnCodeHandlerChanged(int index)
                  "<br><br>This setting cannot be changed while emulation is active."
                  "<br><br><dolphin_emphasis>If unsure, leave this checked.</dolphin_emphasis>");
 #endif
-  // TR_UPDATE_TRACK_DESCRIPTION removed (auto-update functionality disabled)
-  static constexpr char TR_FALLBACK_REGION_DESCRIPTION[] =
-      QT_TR_NOOP("Sets the region used for titles whose region cannot be determined automatically."
-                 "<br><br>This setting cannot be changed while emulation is active.");
-
   m_checkbox_dualcore->SetDescription(tr(TR_DUALCORE_DESCRIPTION));
 
   m_checkbox_cheats->SetDescription(tr(TR_CHEATS_DESCRIPTION));
@@ -370,10 +298,6 @@ void GeneralPane::OnCodeHandlerChanged(int index)
 #endif
 
   m_combobox_speedlimit->SetTitle(tr("Speed Limit"));
-
-  m_combobox_fallback_region->SetTitle(tr("Fallback Region"));
-  m_combobox_fallback_region->SetDescription(tr(TR_FALLBACK_REGION_DESCRIPTION));
-
 }
 
 void GeneralPane::UpdateDescriptionsUsingHardcoreStatus()

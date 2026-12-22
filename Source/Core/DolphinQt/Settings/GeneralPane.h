@@ -26,11 +26,6 @@ namespace Core
 enum class State;
 }
 
-namespace DiscIO
-{
-enum class Region;
-}
-
 class GeneralPane final : public QWidget
 {
   Q_OBJECT
@@ -41,7 +36,6 @@ private:
   void CreateLayout();
   void ConnectLayout();
   void CreateBasic();
-  void CreateFallbackRegion();
   void LoadConfig();
   void OnSaveConfig();
   void OnEmulationStateChanged(Core::State state);
@@ -52,8 +46,6 @@ private:
   // Widgets
   QVBoxLayout* m_main_layout;
   ToolTipComboBox* m_combobox_speedlimit;
-  ToolTipComboBox* m_combobox_update_track;
-  ToolTipComboBox* m_combobox_fallback_region;
   ToolTipComboBox* m_combobox_codehandler;
   ToolTipCheckBox* m_checkbox_dualcore;
   ToolTipCheckBox* m_checkbox_cheats;
