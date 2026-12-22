@@ -1,7 +1,15 @@
 var wshShell		= new ActiveXObject("WScript.Shell")
 var oFS				= new ActiveXObject("Scripting.FileSystemObject");
 
-wshShell.CurrentDirectory   += "\\mgba";
+// Resolve paths from this script so MSBuild can invoke it from any working directory.
+var scriptDir               = oFS.GetParentFolderName(WScript.ScriptFullName);
+var mgbaDir                 = oFS.BuildPath(scriptDir, "mgba");
+if (!oFS.FolderExists(mgbaDir))
+{
+	WScript.Echo("mGBA sources not found at " + mgbaDir + ". Run git submodule update --init --recursive");
+	WScript.Quit(1);
+}
+wshShell.CurrentDirectory   = mgbaDir;
 var outfile                 = "../version.c";
 var cmd_commit              = " describe --always --abbrev=40 --dirty";
 var cmd_commit_short        = " describe --always --dirty";
@@ -28,13 +36,18 @@ function GetFirstStdOutLine(cmd)
 {
 	try
 	{
-		return wshShell.Exec(cmd).StdOut.ReadLine();
+		var exec = wshShell.Exec(cmd);
+		// Git commands such as symbolic-ref and describe --exact-match fail on
+		// detached submodule checkouts used by CI. Treat empty output as unknown.
+		while (exec.Status == 0)
+			WScript.Sleep(10);
+		if (exec.StdOut.AtEndOfStream)
+			return "";
+		return exec.StdOut.ReadLine();
 	}
 	catch (e)
 	{
-		// catch "the system cannot find the file specified" error
-		WScript.Echo("Failed to exec " + cmd + " this should never happen");
-		WScript.Quit(1);
+		return "";
 	}
 }
 
@@ -53,10 +66,19 @@ function GetFileContents(f)
 
 // get version from version.cmake
 var version_cmake   = GetFileContents("version.cmake");
-var version_major   = version_cmake.match(/set\(LIB_VERSION_MAJOR (.*)\)/)[1];
-var version_minor   = version_cmake.match(/set\(LIB_VERSION_MINOR (.*)\)/)[1];
-var version_patch   = version_cmake.match(/set\(LIB_VERSION_PATCH (.*)\)/)[1];
-var version_abi     = version_cmake.match(/set\(LIB_VERSION_ABI (.*)\)/)[1];
+var version_major_match = version_cmake.match(/set\(LIB_VERSION_MAJOR (.*)\)/);
+var version_minor_match = version_cmake.match(/set\(LIB_VERSION_MINOR (.*)\)/);
+var version_patch_match = version_cmake.match(/set\(LIB_VERSION_PATCH (.*)\)/);
+var version_abi_match   = version_cmake.match(/set\(LIB_VERSION_ABI (.*)\)/);
+if (!version_major_match || !version_minor_match || !version_patch_match || !version_abi_match)
+{
+	WScript.Echo("Failed to parse version.cmake in " + wshShell.CurrentDirectory);
+	WScript.Quit(1);
+}
+var version_major   = version_major_match[1];
+var version_minor   = version_minor_match[1];
+var version_patch   = version_patch_match[1];
+var version_abi     = version_abi_match[1];
 var version_string  = version_major + "." + version_minor + "." + version_patch;
 
 // get info from git

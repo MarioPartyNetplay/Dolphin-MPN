@@ -22,7 +22,8 @@
       <PreprocessorDefinitions>BUILD_STATIC;M_CORE_GB;M_CORE_GBA;USE_LZMA;_7ZIP_PPMD_SUPPPORT;HAVE_STRDUP;HAVE_SETLOCALE;HAVE_CHMOD;HAVE_UMASK;HAVE_CRC32;ENABLE_VFS;ENABLE_VFS_FD;ENABLE_DIRECTORIES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <PreBuildEvent>
-      <Command>"$(CScript)" /nologo /E:JScript "make_version.c.js"</Command>
+      <Command>"$(CScript)" /nologo /E:JScript "$(ProjectDir)make_version.c.js"</Command>
+      <WorkingDirectory>$(ProjectDir)</WorkingDirectory>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
