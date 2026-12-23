@@ -17,21 +17,25 @@ public:
   static constexpr u32 BANNER_WIDTH = 192;
   static constexpr u32 BANNER_HEIGHT = 64;
 
-  WiiBanner(u64 title_id);
+  explicit WiiBanner(u64 title_id);
   WiiBanner(const Volume& volume, Partition partition);
 
   bool IsValid() const { return m_valid; }
   std::string GetPath() const { return m_path; }
-  std::string GetName() const;
+  std::string GetName() const { return m_name; }
   std::vector<u32> GetBanner(u32* width, u32* height) const;
 
 private:
-  void DecompressLZ77(std::string path);
-  void ExtractARC(std::string path);
-  void ExtractIconBin(std::string path);
+  void LoadFromTitle(u64 title_id);
+  void LoadOpeningBnr(std::vector<u8> data, std::string path);
+  bool LoadSaveBanner(const std::string& path);
 
-  bool m_valid = true;
+  bool m_valid = false;
   std::string m_path;
+  std::string m_name;
+  u32 m_width = 0;
+  u32 m_height = 0;
+  std::vector<u32> m_banner;
 };
 
 }  // namespace DiscIO
