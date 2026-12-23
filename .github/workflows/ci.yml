@@ -299,10 +299,6 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 0
-    - name: Setup Rust
-      uses: dtolnay/rust-toolchain@stable
-      with:
-        targets: x86_64-apple-darwin
     - name: Install Packages
       run: |
         brew install gnu-sed
@@ -338,16 +334,6 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-ccache-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp') }}-
           ${{ runner.os }}-ccache-
-    - name: Cache Rust
-      uses: actions/cache@v6
-      with:
-        path: |
-          ~/.cargo/registry
-          ~/.cargo/git
-          ~/.cargo/bin
-        key: macos-rust-x86_64-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: |
-          macos-rust-x86_64-
     - name: Verify Dependencies Architecture
       if: steps.cache-deps.outputs.cache-hit == 'true'
       id: verify-deps
@@ -429,7 +415,6 @@ jobs:
           -DCMAKE_PREFIX_PATH="$HOME/deps;$HOME/moltenvk"
           -DCMAKE_BUILD_TYPE=Release
           -DUSE_BUNDLED_MOLTENVK=OFF
-          -DBUILD_RUST_LIBS=ON
           -DMACOS_CODE_SIGNING=OFF
           -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON
           -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
@@ -454,48 +439,12 @@ jobs:
         # Start with a clean CMake build directory.
         rm -rf build
 
-        # Initial configuration fetches cubeb.
+        test -f Externals/cubeb/cubeb/CMakeLists.txt || {
+          echo "cubeb submodule missing. Checkout must use submodules: recursive."
+          exit 1
+        }
+
         cmake "${COMMON_ARGS[@]}" -B build .
-
-        # Declare the Rust archives as ExternalProject byproducts.
-        python3 <<'PY'
-        from pathlib import Path
-
-        path = Path(".FetchContent/cubeb/CMakeLists.txt")
-        text = path.read_text()
-
-        needle = '''        BUILD_ALWAYS ON
-                BINARY_DIR "${PROJECT_SOURCE_DIR}/src/cubeb-coreaudio-rs"'''
-
-        replacement = '''        BUILD_ALWAYS ON
-                BUILD_BYPRODUCTS
-                  "${PROJECT_SOURCE_DIR}/src/cubeb-coreaudio-rs/target/debug/libcubeb_coreaudio.a"
-                  "${PROJECT_SOURCE_DIR}/src/cubeb-coreaudio-rs/target/release/libcubeb_coreaudio.a"
-                BINARY_DIR "${PROJECT_SOURCE_DIR}/src/cubeb-coreaudio-rs"'''
-
-        if needle not in text:
-            if "BUILD_BYPRODUCTS" in text:
-                print("Cubeb byproducts already declared.")
-            else:
-                raise SystemExit("Could not find cubeb ExternalProject block.")
-
-        else:
-            path.write_text(text.replace(needle, replacement, 1))
-            print("Added cubeb CoreAudio Rust byproducts.")
-        PY
-
-        # Regenerate Ninja with the corrected dependency graph.
-        cmake "${COMMON_ARGS[@]}" -B build .
-    - name: Verify Cubeb Rust
-      run: |
-       rustc --version
-       cargo --version
-       find .FetchContent/cubeb -name 'libcubeb_coreaudio.a' -print
-    - name: Add Git to PATH
-      shell: pwsh
-      run: |
-        $git = (Get-Command git.exe).Source
-        $gitDir = Split-Path $git
     - name: Build Dolphin (x86_64)
       working-directory: build
       run: |
