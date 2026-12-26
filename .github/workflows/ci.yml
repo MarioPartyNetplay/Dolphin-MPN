@@ -299,13 +299,14 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 0
+
     - name: Install Packages
       run: |
-        brew install gnu-sed
-        if ! brew install ccache ninja; then
-          brew update
-          brew install ccache ninja
-        fi
+        sudo port selfupdate
+        sudo port install gsed ccache ninja
+        echo "/opt/local/bin" >> "$GITHUB_PATH"
+        echo "/opt/local/sbin" >> "$GITHUB_PATH"
+        echo "/opt/local/libexec/gnubin" >> "$GITHUB_PATH"
 
     - name: Cache Dependencies
       id: cache-deps
