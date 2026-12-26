@@ -11,7 +11,7 @@
           mkdir -p "$HOME/.ccache"
           mkdir -p build
           cd build
-          cmake .. -GNinja \
+          cmake .. -G Ninja \
             -DCMAKE_C_COMPILER=/usr/lib/ccache/gcc-13 \
             -DCMAKE_CXX_COMPILER=/usr/lib/ccache/g++-13 \
             -DCMAKE_PREFIX_PATH="${{github.workspace}}/qt/${{ env.yaqti }}/gcc_64/" \
