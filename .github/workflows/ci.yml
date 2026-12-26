@@ -300,13 +300,35 @@ jobs:
         submodules: recursive
         fetch-depth: 0
 
-    - name: Install Packages
+    - name: Install MacPorts
       run: |
-        sudo port selfupdate
-        sudo port install gsed ccache ninja
+        set -euo pipefail
+
+        # Find the latest official MacPorts installer for macOS 15 Sequoia
+        INSTALLER_URL=$(curl -fsSL https://api.github.com/repos/macports/macports-base/releases/latest |
+          python3 -c '
+        import json, re, sys
+        release = json.load(sys.stdin)
+        print(next(a["browser_download_url"] for a in release["assets"]
+          if re.fullmatch(r"MacPorts-.*-15-Sequoia\.pkg", a["name"])))
+        ')
+
+        # Install MacPorts
+        curl -fsSL "$INSTALLER_URL" -o /tmp/MacPorts.pkg
+        sudo installer -pkg /tmp/MacPorts.pkg -target /
+
+        # Configure PATH
+        export PATH="/opt/local/bin:/opt/local/sbin:/opt/local/libexec/gnubin:$PATH"
         echo "/opt/local/bin" >> "$GITHUB_PATH"
         echo "/opt/local/sbin" >> "$GITHUB_PATH"
         echo "/opt/local/libexec/gnubin" >> "$GITHUB_PATH"
+
+        # Update MacPorts and install packages
+        sudo port selfupdate
+        sudo port install gsed ccache ninja
+
+        port version
+        port installed
 
     - name: Cache Dependencies
       id: cache-deps
