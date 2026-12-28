@@ -1,7 +1,7 @@
 name: Combined CI
 on:
-  push: null
-  pull_request: null
+  push: {}
+  pull_request: {}
 jobs:
   build_android:
     name: Android
@@ -292,77 +292,53 @@ jobs:
 
   build_macos:
     name: macOS Build x86_64
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
     - name: Checkout Repository
       uses: actions/checkout@v7
       with:
         submodules: recursive
         fetch-depth: 0
-    - name: Install Packages
+
+    - name: Install MacPorts
       run: |
-        brew install gnu-sed
-        if ! brew install ccache ninja; then
-          brew update
-          brew install ccache ninja
-        fi
+        set -euo pipefail
+
+        # Find the latest official MacPorts installer for macOS 15 Sequoia
+        INSTALLER_URL=$(curl -fsSL https://api.github.com/repos/macports/macports-base/releases/latest |
+          python3 -c '
+        import json, re, sys
+        release = json.load(sys.stdin)
+        print(next(a["browser_download_url"] for a in release["assets"]
+          if re.fullmatch(r"MacPorts-.*-15-Sequoia\.pkg", a["name"])))
+        ')
+
+        # Install MacPorts
+        curl -fsSL "$INSTALLER_URL" -o /tmp/MacPorts.pkg
+        sudo installer -pkg /tmp/MacPorts.pkg -target /
+
+        # Configure PATH
+        export PATH="/opt/local/bin:/opt/local/sbin:/opt/local/libexec/gnubin:$PATH"
+        echo "/opt/local/bin" >> "$GITHUB_PATH"
+        echo "/opt/local/sbin" >> "$GITHUB_PATH"
+        echo "/opt/local/libexec/gnubin" >> "$GITHUB_PATH"
+
+        # Update MacPorts and install packages
+        sudo port selfupdate
+        sudo port install gsed ccache ninja
+
+        port version
+        port installed
+
     - name: Cache Dependencies
       id: cache-deps
       uses: actions/cache@v6
       with:
         path: ~/deps
-        key: macOS-deps-x86_64-${{ hashFiles('.github/workflows/ci.yml', 'Distribution/prepare_macos.sh') }}
-    - name: Cache Homebrew
-      uses: actions/cache@v6
-      with:
-        path: |
-          /opt/homebrew/Cellar
-          /usr/local/Cellar
-          /opt/homebrew/Caskroom
-          /usr/local/Caskroom
-          ~/.cache/Homebrew
-        key: ${{ runner.os }}-homebrew-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**') }}
-        restore-keys: |
-          ${{ runner.os }}-homebrew-
-    - name: Cache ccache
-      uses: actions/cache@v6
-      with:
-        path: |
-          ~/.ccache
-          ~/.cache/ccache
-        key: ${{ runner.os }}-ccache-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp') }}-${{ github.sha }}
-        restore-keys: |
-          ${{ runner.os }}-ccache-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp') }}-
-          ${{ runner.os }}-ccache-
-    - name: Verify Dependencies Architecture
-      if: steps.cache-deps.outputs.cache-hit == 'true'
-      id: verify-deps
-      run: |
-        # Verify that cached dependencies are x86_64
-        needs_rebuild=false
-        if [ -d "$HOME/deps/lib" ]; then
-          for lib in "$HOME/deps/lib"/libQt*.dylib; do
-            if [ -f "$lib" ]; then
-              arch=$(lipo -info "$lib" 2>/dev/null | grep -o 'x86_64\|arm64' | head -1 || echo "")
-              if [ "$arch" != "x86_64" ] && [ -n "$arch" ]; then
-                echo "WARNING: Found $arch library $lib, expected x86_64."
-                needs_rebuild=true
-              fi
-            fi
-          done
-          if [ "$needs_rebuild" = "true" ]; then
-            echo "Clearing incorrectly cached dependencies..."
-            rm -rf "$HOME/deps"
-          else
-            echo "Verified dependencies are x86_64"
-          fi
-        else
-          needs_rebuild=true
-        fi
-        echo "needs_rebuild=$needs_rebuild" >> $GITHUB_OUTPUT
-    
+        key: macOS-15-intel-deps-${{ hashFiles('.github/workflows/ci.yml', 'Distribution/prepare_macos.sh') }}
+
     - name: Build Dependencies
-      if: steps.cache-deps.outputs.cache-hit != 'true' || steps.verify-deps.outputs.needs_rebuild == 'true'
+      if: steps.cache-deps.outputs.cache-hit != 'true'
       run: |
         chmod +x Distribution/prepare_macos.sh
         export CMAKE_OSX_ARCHITECTURES=x86_64
@@ -371,12 +347,14 @@ jobs:
         export BUILD_MOLTENVK=false
         export FORCE_REBUILD=1
         bash Distribution/prepare_macos.sh
+
     - name: Cache MoltenVK
       id: cache-moltenvk
       uses: actions/cache@v6
       with:
         path: ~/moltenvk
-        key: macOS MoltenVK ${{ hashFiles('Externals/MoltenVK') }}
+        key: macOS-15-intel-moltenvk-${{ hashFiles('Externals/MoltenVK') }}
+
     - name: Build MoltenVK
       if: steps.cache-moltenvk.outputs.cache-hit != 'true'
       run: |
@@ -387,30 +365,25 @@ jobs:
         export BUILD_MOLTENVK=true
         export SKIP_DEPS=true
         bash Distribution/prepare_macos.sh
-    - name: Cache CMake build
+
+    - name: Cache ccache
       uses: actions/cache@v6
       with:
-        path: |
-          build
-          ~/.cache/cmake
-          ~/.cache/ninja
-        key: ${{ runner.os }}-cmake-macos-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp', '.github/workflows/ci.yml') }}-${{ github.sha }}
+        path: ~/.ccache
+        key: macOS-15-intel-ccache-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp') }}-${{ github.sha }}
         restore-keys: |
-          ${{ runner.os }}-cmake-macos-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**', '**/*.cpp', '**/*.h', '**/*.hpp', '.github/workflows/ci.yml') }}-
-          ${{ runner.os }}-cmake-macos-${{ hashFiles('**/CMakeLists.txt', '**/cmake/**') }}-
-          ${{ runner.os }}-cmake-macos-
+          macOS-15-intel-ccache-
+
     - name: Generate CMake Files
       run: |
-        # Configure ccache for faster builds
         export CCACHE_DIR=~/.ccache
         export CCACHE_MAXSIZE=10G
         export CCACHE_COMPRESS=1
         export CCACHE_COMPRESSLEVEL=6
-        
-        # Explicitly set architecture environment variables for x86_64
+
         export CMAKE_OSX_ARCHITECTURES=x86_64
         export ARCHFLAGS="-arch x86_64"
-          
+
         COMMON_ARGS=(
           -DCMAKE_PREFIX_PATH="$HOME/deps;$HOME/moltenvk"
           -DCMAKE_BUILD_TYPE=Release
@@ -430,45 +403,42 @@ jobs:
           -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           -DCMAKE_C_FLAGS="-arch x86_64"
           -DCMAKE_CXX_FLAGS="-arch x86_64"
-          # Embed Qt/SDL deps into the .app so the DMG runs on machines without ~/deps.
           -DPOSTPROCESS_BUNDLE=ON
-
           -G Ninja
         )
 
-        # Start with a clean CMake build directory.
         rm -rf build
 
         test -f Externals/cubeb/cubeb/CMakeLists.txt || {
-          echo "cubeb submodule missing. Checkout must use submodules: recursive."
+          echo "cubeb submodule missing."
           exit 1
         }
 
         cmake "${COMMON_ARGS[@]}" -B build .
+
     - name: Build Dolphin (x86_64)
       working-directory: build
       run: |
-        # Ensure architecture is set for the build
         export CMAKE_OSX_ARCHITECTURES=x86_64
         export ARCHFLAGS="-arch x86_64"
         ninja dolphin-mpn
 
-    - name: Verify macOS bundle
+    - name: Verify macOS Bundle
       run: |
         APP="build/Binaries/DolphinQt.app"
         EXE="$APP/Contents/MacOS/DolphinQt"
-        test -f "$EXE" || { echo "Missing $EXE"; exit 1; }
-        test -f "$APP/Contents/Frameworks/libQt6Core.6.dylib" || {
-          echo "Qt libraries were not bundled into Frameworks (POSTPROCESS_BUNDLE failed)"
-          ls -la "$APP/Contents/Frameworks/" || true
-          exit 1
-        }
+
+        test -f "$EXE"
+
+        test -f "$APP/Contents/Frameworks/libQt6Core.6.dylib"
+
         if otool -l "$EXE" | grep -q '/Users/runner/deps'; then
-          echo "Bundle still references CI-only rpath /Users/runner/deps"
-          otool -l "$EXE" | grep -A2 LC_RPATH
+          echo "Bundle still references CI-only dependencies."
           exit 1
         fi
+
         echo "Bundle verification passed"
+
 
     - name: Prepare Build Artifacts
       run: >
@@ -558,7 +528,7 @@ jobs:
   
             ${{ runner.os }}-cmake-24.04-
       - name: Setup Packages
-        run: >
+        run: |
           sudo apt update --fix-missing
   
           sudo apt install ninja-build dpkg-dev qt6-base-dev build-essential git cmake ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libevdev-dev libusb-1.0-0-dev libxrandr-dev libxi-dev libpangocairo-1.0-0 qt6-base-private-dev libqt6svg6-dev libbluetooth-dev libasound2-dev libpulse-dev libgl1-mesa-dev libcurl4-openssl-dev
